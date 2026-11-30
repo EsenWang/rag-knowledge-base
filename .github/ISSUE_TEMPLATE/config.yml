@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Domus Documentation
+    url: https://github.com/EsenWang/rag-knowledge-base/blob/main/website-docs/01-getting-started/05-troubleshooting.md
+    about: Check Domus FAQ
+  - name: Discussions
+    url: https://github.com/EsenWang/rag-knowledge-base/discussions
+    about: Ask questions or share ideas in Discussions

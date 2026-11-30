@@ -1,0 +1,20 @@
+# Apply after docker-compose.yml from the same release bundle.
+# Keep the Compose project name stable across upgrades to reuse its data volumes.
+services:
+  frontend:
+    image: ${DOMUS_IMAGE_PREFIX:?Set DOMUS_IMAGE_PREFIX}/domus-ui:${DOMUS_VERSION:?Set DOMUS_VERSION}
+    container_name: domus-frontend
+  app:
+    image: ${DOMUS_IMAGE_PREFIX:?Set DOMUS_IMAGE_PREFIX}/domus-app:${DOMUS_VERSION:?Set DOMUS_VERSION}
+    container_name: domus-app
+  docreader:
+    image: ${DOMUS_IMAGE_PREFIX:?Set DOMUS_IMAGE_PREFIX}/domus-docreader:${DOMUS_VERSION:?Set DOMUS_VERSION}
+    container_name: domus-docreader
+  postgres:
+    container_name: domus-postgres
+  redis:
+    container_name: domus-redis
+    volumes:
+      - redis-data:/data
+volumes:
+  redis-data:

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "Domus Lite",
+  "outputfilename": "Domus Lite",
+  "frontend:dir": "../../frontend",
+  "wailsjsdir": "../../frontend/src",
+  "build:tags": "desktop",
+  "author": {
+    "name": "Domus Team",
+    "email": ""
+  },
+  "info": {
+    "companyName": "Domus",
+    "productName": "Domus Lite",
+    "productVersion": "1.0.0",
+    "copyright": "Copyright 2026 Tencent",
+    "comments": "Domus Desktop Edition"
+  },
+  "mac": {
+    "category": "public.app-category.productivity",
+    "titlebar": "hiddenInset"
+  }
+}

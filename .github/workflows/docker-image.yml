@@ -1,0 +1,131 @@
+name: Publish Domus to GHCR
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Unique image tag, e.g. domus-20261124-1'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: domus-ghcr-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: domus-ui
+            context: ./frontend
+            file: frontend/Dockerfile
+          - image: domus-app
+            context: .
+            file: docker/Dockerfile.app
+          - image: domus-docreader
+            context: .
+            file: docker/Dockerfile.docreader
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Prepare release metadata
+        id: release
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_VERSION" =~ ^[a-z0-9][a-z0-9._-]{0,100}$ ]] || {
+            echo 'Version must be a valid lowercase image tag (up to 101 characters).'
+            exit 1
+          }
+          [[ "$RELEASE_VERSION" != latest && "$RELEASE_VERSION" != main ]] || {
+            echo 'Use a unique release tag, not latest or main.'
+            exit 1
+          }
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "build_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Free runner disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish linux amd64
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/${{ steps.release.outputs.owner }}/${{ matrix.image }}:${{ inputs.version }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ inputs.version }}
+          build-args: |
+            VERSION_ARG=${{ inputs.version }}
+            COMMIT_ID_ARG=${{ steps.release.outputs.commit }}
+            BUILD_TIME_ARG=${{ steps.release.outputs.build_time }}
+            VITE_FRONTEND_COMMIT=${{ steps.release.outputs.commit }}
+            WITH_ANYDOC=1
+          cache-from: type=gha,scope=ghcr-${{ matrix.image }}-amd64
+          cache-to: type=gha,scope=ghcr-${{ matrix.image }}-amd64,mode=max
+
+  deployment-files:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Create matching deployment bundle
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p bundle
+          git archive HEAD docker-compose.yml config .env.example \
+            deploy/compose.server.yml deploy/prepare-config.sh docs/version-iteration.md \
+            | tar -x -C bundle
+          cp bundle/deploy/compose.server.yml bundle/compose.server.yml
+          cp bundle/deploy/prepare-config.sh bundle/prepare-config.sh
+          cp bundle/docs/version-iteration.md bundle/VERSION_ITERATION.md
+          printf 'DOMUS_IMAGE_PREFIX=ghcr.io/%s\nDOMUS_VERSION=%s\n' \
+            "${GITHUB_REPOSITORY_OWNER,,}" "$RELEASE_VERSION" > bundle/release.env
+          printf '%s\n' "$GITHUB_SHA" > bundle/SOURCE_COMMIT
+          python3 scripts/test_release_bundle.py bundle
+          tar -czf domus-deploy.tar.gz -C bundle .
+          sha256sum domus-deploy.tar.gz > domus-deploy.tar.gz.sha256
+      - name: Upload deployment bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: domus-deployment
+          path: |
+            domus-deploy.tar.gz
+            domus-deploy.tar.gz.sha256
+          retention-days: 30
