@@ -27,7 +27,7 @@
 
 ## 3. 日常在电脑上改代码、测试和推送
 
-本次本地源码目录是 `/Users/wangyixin/Documents/ChatGPT/weknora/rag-knowledge-base`；其他电脑使用自己的 clone 目录。
+在本机克隆的 `rag-knowledge-base` 仓库根目录执行以下命令。
 
 ```bash
 cd /path/to/rag-knowledge-base

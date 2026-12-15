@@ -926,7 +926,7 @@ Changes since v0.8.2, through upstream main `31c605568` (2026-10-13; 282 commits
 ## [0.4.0] - 2026-04-14
 
 ### 🚀 New Features
-- **NEW**: Cloud Knowledge Assistant — [Domus Platform](https://weknora.weixin.qq.com/platform), a cloud-hosted knowledge assistant service for quick onboarding without local deployment
+- **NEW**: Cloud Knowledge Assistant — a cloud-hosted knowledge assistant service for quick onboarding without local deployment
 - **NEW**: Domus Cloud — Domus Cloud provider integration, providing hosted LLM models and document parsing capabilities, with credential management, status checks, and UI feedback
 - **NEW**: Chrome Extension — browser extension support with menu entry and quick access integration for seamless knowledge capture from web pages
 - **NEW**: WeChat IM Integration — WeChat channel adapter with QR code login and long-polling message support
