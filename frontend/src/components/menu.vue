@@ -1,12 +1,40 @@
 <template>
-    <div class="aside_box" :class="{ 'aside_box--collapsed': uiStore.sidebarCollapsed, 'aside_box--resizing': uiStore.sidebarResizing }">
-        <!-- 展开时：Logo + 搜索/折叠按钮同行 -->
+    <header class="domus-header">
+        <button v-if="showChatHistory" type="button" class="domus-history-toggle" :aria-expanded="mobileHistory"
+            :title="t('menu.myChats')" :aria-label="t('menu.myChats')" @click="mobileHistory = !mobileHistory">
+            <t-icon :name="mobileHistory ? 'close' : 'history'" size="18px" />
+        </button>
+        <button type="button" class="domus-brand" @click="router.push('/platform/knowledge-bases')">
+            <img src="@/assets/img/domus.png" alt="" width="30" height="30">
+            <span>Domus</span>
+            <sup v-if="isLiteEdition">Lite</sup>
+        </button>
+        <nav class="domus-nav">
+            <button v-for="item in topMenuItems" :key="item.path" type="button"
+                :data-guide="`nav-${item.path}`" :title="item.title" :aria-label="item.title"
+                :aria-current="isMenuItemActive(item.path) || (item.path === 'creatChat' && isInChatDetail) ? 'page' : undefined"
+                @click="handleMenuClick(item.path)">
+                <t-icon :name="navIcons[item.path]" size="18px" />
+                <span>{{ item.title }}</span>
+            </button>
+        </nav>
+        <TenantSelector v-if="canAccessAllTenants" />
+        <t-tooltip v-if="!showChatHistory && assistantStore.entry === 'sidebar'" :content="assistantName" placement="bottom">
+            <AssistantButton data-guide="assistant-entry" icon-only :icon-size="18" :label="assistantName"
+                :active="assistantStore.visible" @click="assistantStore.toggle()" />
+        </t-tooltip>
+        <button type="button" :title="t('menu.search')" :aria-label="t('menu.search')"
+            @click="commandPaletteStore.openPalette('')"><t-icon name="search" size="19px" /></button>
+        <button type="button" :title="t('menu.settings')" :aria-label="t('menu.settings')"
+            @click="uiStore.openSettings()"><t-icon name="setting" size="19px" /></button>
+        <UserMenu />
+    </header>
+    <button v-if="showChatHistory && mobileHistory" type="button" class="domus-history-shade" :aria-label="t('menu.collapseSidebar')"
+        @click="mobileHistory = false"></button>
+    <div v-if="showChatHistory" class="aside_box" :class="{ 'aside_box--collapsed': uiStore.sidebarCollapsed, 'aside_box--resizing': uiStore.sidebarResizing, 'is-open': mobileHistory }"
+        @keydown.esc="mobileHistory = false">
         <div class="logo_row" v-if="!uiStore.sidebarCollapsed">
-            <div class="logo_box" @click="router.push('/platform/knowledge-bases')" style="cursor: pointer;">
-                <img class="logo" src="@/assets/img/domus.png" alt="Domus">
-                <span class="logo-text">Domus</span>
-                <sup v-if="isLiteEdition" class="lite-badge">Lite</sup>
-            </div>
+            <span class="domus-history">{{ t('menu.myChats') }}</span>
             <div class="logo_actions">
                 <t-tooltip v-if="assistantStore.entry === 'sidebar'" :content="assistantName" placement="bottom">
                     <AssistantButton data-guide="assistant-entry" icon-only :icon-size="18" :label="assistantName"
@@ -54,9 +82,6 @@
             </div>
         </t-tooltip>
 
-        <!-- 空间选择器：仅在用户可切换空间时显示 -->
-        <TenantSelector v-if="canAccessAllTenants && !uiStore.sidebarCollapsed" />
-
         <!-- 侧栏边缘拖拽调宽，拖窄时自动收缩 -->
         <PanelResizeHandle edge="right" :label="t('knowledgeStages.resizeDrawer')"
             :value="uiStore.sidebarDisplayWidth" :min="SIDEBAR_COLLAPSED_WIDTH" :max="SIDEBAR_MAX_WIDTH"
@@ -88,10 +113,10 @@
                 </t-tooltip>
             </div>
             <div class="menu_box" :class="{ 'menu_box--sticky': item.children && !uiStore.sidebarCollapsed }"
-                v-for="(item, index) in topMenuItems" :key="index">
+                v-for="item in newChatItems" :key="item.path">
                 <t-tooltip :content="item.title" placement="right" :disabled="!uiStore.sidebarCollapsed">
                     <div @click="handleMenuClick(item.path)" @mouseenter="mouseenteMenu(item.path)"
-                        @mouseleave="mouseleaveMenu(item.path)" :data-guide="`nav-${item.path}`"
+                        @mouseleave="mouseleaveMenu(item.path)"
                         :class="['menu_item', item.childrenPath && item.childrenPath == currentpath ? 'menu_item_c_active' : isMenuItemActive(item.path) ? 'menu_item_active' : '']">
                         <div class="menu_item-box">
                             <div class="menu_icon" :class="`menu_icon--${item.icon}`">
@@ -198,11 +223,6 @@
             </div>
         </div>
 
-        <!-- 下半部分：用户菜单 -->
-        <div class="menu_bottom">
-            <UserMenu />
-        </div>
-
     </div>
 </template>
 
@@ -307,6 +327,7 @@ let sessionActivityTimer: ReturnType<typeof setInterval> | undefined;
 const authStore = useAuthStore();
 const uiStore = useUIStore();
 const commandPaletteStore = useCommandPaletteStore();
+const mobileHistory = ref(false);
 const assistantStore = useAssistantStore();
 const assistantName = computed(() => assistantStore.displayName || t('assistant.title'));
 
@@ -316,6 +337,7 @@ const assistantName = computed(() => assistantStore.displayName || t('assistant.
 const isMacLike = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '');
 const cmdModKeyLabel = isMacLike ? '⌘' : 'Ctrl';
 const route = useRoute();
+watch(() => route.fullPath, () => { mobileHistory.value = false });
 const router = useRouter();
 const currentpath = ref('');
 const total = ref(0);
@@ -405,6 +427,7 @@ const isInCreatChat = computed<boolean>(() => {
 
 // 是否在对话详情页
 const isInChatDetail = computed<boolean>(() => route.name === 'chat');
+const showChatHistory = computed(() => isInCreatChat.value || isInChatDetail.value);
 
 // 是否在智能体列表页面
 const isInAgentList = computed<boolean>(() => route.name === 'agentList');
@@ -451,11 +474,16 @@ const getIconActiveState = (itemPath: string) => {
 
 // 分离上下两部分菜单（使用 visibleMenuArr 以便 lite 模式过滤 logout）
 const TOP_MENU_PATHS = new Set(['creatChat', 'knowledge-bases', 'artifacts', 'agents']);
+const navIcons: Record<string, string> = {
+    creatChat: 'chat-bubble', 'knowledge-bases': 'book-open', artifacts: 'folder-open', agents: 'robot',
+};
 
 const topMenuItems = computed<MenuItem[]>(() => {
     return (visibleMenuArr.value as unknown as MenuItem[]).filter((item: MenuItem) =>
         TOP_MENU_PATHS.has(item.path));
 });
+
+const newChatItems = computed(() => topMenuItems.value.filter(item => item.path === 'creatChat'));
 
 const bottomMenuItems = computed<MenuItem[]>(() => {
     return (visibleMenuArr.value as unknown as MenuItem[]).filter((item: MenuItem) => !TOP_MENU_PATHS.has(item.path));

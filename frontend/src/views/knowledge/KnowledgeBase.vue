@@ -493,6 +493,10 @@ watch(viewMode, (v) => {
 // Multi-select state — shared between grid and list views.
 // Vue 3.5 tracks Set#add/delete natively, so direct mutation is reactive.
 const selectedIds = ref<Set<string>>(new Set());
+const previewDocument = computed(() => {
+  if (selectedIds.value.size !== 1) return;
+  return cardList.value.find(item => selectedIds.value.has(item.id));
+});
 const selectedDocumentAssistantActions = computed(() => {
   const scope = { kb: kbId.value, ids: JSON.stringify([...selectedIds.value]) };
   return [
@@ -2826,6 +2830,21 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
               </div>
             </div>
           </div>
+          <aside v-if="previewDocument" class="document-preview" :aria-label="$t('knowledgeBase.detailSectionMeta')">
+            <div class="document-preview__label">
+              <t-icon name="file" size="18px" />
+              {{ $t('knowledgeBase.detailSectionMeta') }}
+            </div>
+            <h3>{{ previewDocument.title || previewDocument.file_name }}</h3>
+            <template v-if="previewDocument.description">
+              <h4>{{ $t('knowledgeBase.documentSummary') }}</h4>
+              <p>{{ previewDocument.description }}</p>
+            </template>
+            <t-button block theme="primary" @click="openKnowledgeItem(previewDocument)">
+              <template #icon><t-icon name="file-search" /></template>
+              {{ $t('knowledgeList.menu.viewDetails') }}
+            </t-button>
+          </aside>
         </div>
       </template>
 
@@ -2867,6 +2886,38 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
 
 </style>
 <style scoped lang="less">
+.knowledge-main {
+  container-type: inline-size;
+}
+
+.document-preview {
+  display: none;
+  box-sizing: border-box;
+  flex: 0 0 284px;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 22px;
+  border-left: 1px solid var(--td-component-stroke);
+  background-color: var(--td-bg-color-container);
+  color: var(--td-text-color-primary);
+
+  &__label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--td-brand-color);
+  }
+  h3 { margin: 16px 0; font-size: 16px; line-height: 1.6; }
+  h4 { border-top: 1px solid var(--td-component-stroke); padding-top: 16px; }
+  p { margin: 8px 0 18px; color: var(--td-text-color-secondary); line-height: 1.8; }
+}
+
+@container (min-width: 1080px) {
+  .document-preview { display: block; }
+}
+
 .knowledge-layout {
   display: flex;
   flex-direction: column;

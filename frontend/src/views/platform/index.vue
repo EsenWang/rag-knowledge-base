@@ -1,5 +1,5 @@
 <template>
-    <div class="main" ref="dropzone" :style="{ '--sidebar-width': `${uiStore.sidebarDisplayWidth}px` }">
+    <div class="main domus-workspace" ref="dropzone" :style="{ '--sidebar-width': isChatDropRoute() ? `${uiStore.sidebarDisplayWidth}px` : '0px' }">
         <Menu></Menu>
         <div v-if="isRouterAlive" class="platform-route-outlet">
             <RouterView />
@@ -251,12 +251,14 @@ onUnmounted(() => {
 });
 </script>
 <style lang="less">
+@import './workspace.less';
+
 .main {
     display: flex;
     align-items: stretch;
     width: 100%;
     height: 100%;
-    min-width: 600px;
+    min-width: 0;
     min-height: 0;
     /* 统一整页背景，让左侧菜单与右侧内容区视觉连贯 */
     background: var(--td-bg-color-container);
@@ -273,6 +275,7 @@ onUnmounted(() => {
 }
 
 .upload-mask {
+    inset: 0;
     background-color: rgba(255, 255, 255, 0.8);
     position: fixed;
     width: 100%;

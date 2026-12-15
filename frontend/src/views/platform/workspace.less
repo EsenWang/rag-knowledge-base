@@ -1,0 +1,202 @@
+.main.domus-workspace {
+    --workspace-header: 58px;
+    --workspace-accent: var(--td-brand-color);
+    position: relative;
+    padding-top: var(--workspace-header);
+    box-sizing: border-box;
+}
+
+.domus-header {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--workspace-header);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 20px;
+    background: var(--td-bg-color-container);
+    color: var(--td-text-color-primary);
+    border-bottom: 1px solid var(--td-component-stroke);
+    box-sizing: border-box;
+    --wails-draggable: drag;
+
+    > button, .domus-nav button {
+        --wails-draggable: no-drag;
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        color: inherit;
+        gap: 8px;
+        padding: 9px;
+        cursor: pointer;
+        font: inherit;
+        font-size: 14px;
+        border-radius: 6px;
+        white-space: nowrap;
+        &:hover, &:focus-visible { background: var(--td-bg-color-container-hover); }
+        &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: -2px; }
+    }
+
+    .domus-brand {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--td-text-color-primary);
+        padding: 0 22px 0 0;
+        sup { font-size: 11px; }
+    }
+
+    .domus-nav {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-self: stretch;
+        overflow-x: auto;
+        button { padding: 0 18px; border-radius: 0; }
+        [aria-current] {
+            background: var(--td-brand-color-light);
+            color: var(--td-text-color-primary);
+            font-weight: 600;
+            box-shadow: inset 0 -3px var(--td-brand-color);
+        }
+    }
+
+    .user-menu, .tenant-selector {
+        --wails-draggable: no-drag;
+        flex: none;
+    }
+    .user-menu {
+        width: auto;
+        flex-direction: row;
+        .user-info { display: none; }
+        .user-dropdown {
+            inset: calc(100% + 6px) 0 auto auto;
+            width: min(270px, 92vw);
+            max-height: calc(100dvh - 76px);
+            overflow-y: auto;
+        }
+    }
+    .tenant-selector {
+        margin: 0;
+        max-width: 158px;
+        .tenant-label { display: none; }
+        .tenant-trigger { padding: 6px 10px; }
+        .tenant-dropdown { left: auto; width: min(300px, 92vw); }
+    }
+}
+
+html.wails-desktop .domus-header { padding-left: 86px; }
+.domus-header .domus-history-toggle, .domus-history-shade { display: none; }
+
+.domus-workspace {
+    .domus-history {
+        padding-left: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    .aside_box .menu_top .menu_box--sticky .menu_item {
+        border-radius: 7px;
+        background-color: var(--td-brand-color-light);
+        color: var(--workspace-accent);
+        &:hover { background-color: var(--td-brand-color-focus); }
+    }
+    .platform-route-outlet .dialogue-wrap {
+        min-height: 0;
+        padding: 24px;
+        box-sizing: border-box;
+        overflow-y: auto;
+        align-items: safe center;
+    }
+    .dialogue-wrap .dialogue-answers {
+        max-width: 800px;
+        min-width: 0;
+        gap: 26px;
+    }
+    .dialogue-wrap .dialogue-title {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        font-size: 26px;
+        font-weight: 600;
+        img { object-fit: contain; }
+    }
+    .dialogue-wrap .suggested-question-card,
+    .agent-list-content .agent-card-wrap .agent-card,
+    .kb-list-content .kb-card-wrap .kb-card {
+        border-radius: 8px;
+        border: 1px solid var(--td-component-stroke);
+        background-color: var(--td-bg-color-container);
+        box-shadow: 0 2px 5px rgba(16, 39, 69, .035);
+        &:hover, &:focus-within {
+            border-color: var(--workspace-accent);
+            box-shadow: 0 4px 12px rgba(16, 39, 69, .08);
+        }
+    }
+    .chat .chat-topbar, .knowledge-layout .document-header {
+        border-bottom: 1px solid var(--td-component-stroke);
+    }
+    .chat .chat_scroll_content table {
+        font-variant-numeric: tabular-nums;
+        th { background-color: var(--td-bg-color-secondarycontainer); }
+        tr:hover td { background-color: var(--td-brand-color-light); }
+    }
+    .knowledge-main .doc-filter-bar { flex-wrap: wrap; gap: 10px; }
+    .knowledge-main .doc-filter-bar__trailing { flex-wrap: wrap; }
+}
+
+.all-settings-overlay {
+    .nav-group-title { font-weight: 600; }
+    .nav-item.active, .submenu-item.active {
+        background: var(--td-brand-color-light);
+        box-shadow: inset 3px 0 var(--td-brand-color);
+        border-radius: 4px;
+    }
+}
+
+@media (max-width: 900px) {
+    .domus-header {
+        .tenant-selector {
+            .tenant-name { display: none; }
+            .tenant-trigger { padding: 6px; }
+            .tenant-dropdown { position: fixed; top: var(--workspace-header); right: 10px; }
+        }
+        padding: 0 8px;
+        gap: 2px;
+        .domus-brand { padding-right: 6px; font-size: 18px; }
+        .domus-nav button { padding: 0 10px; }
+    }
+}
+@media (max-width: 680px) {
+    .domus-header {
+        > button, .domus-nav button { padding-inline: 6px; }
+        .user-button { padding-inline: 2px; }
+    }
+    .domus-header .domus-history-toggle { display: inline-flex; }
+    .domus-history-shade {
+        display: block;
+        position: absolute;
+        inset: var(--workspace-header) 0 0;
+        background: rgba(10, 32, 54, .25);
+        border: none;
+        z-index: 799;
+    }
+    .domus-workspace .aside_box:not(.is-open) { display: none; }
+    .domus-header .domus-nav button span:not(.t-icon) { display: none; }
+    .domus-header .domus-brand span { display: none; }
+    .domus-workspace .platform-route-outlet .dialogue-wrap { padding: 14px; }
+    .domus-workspace .dialogue-wrap .dialogue-title { font-size: 20px; }
+    .domus-workspace .aside_box.is-open {
+        position: absolute;
+        left: 0;
+        top: var(--workspace-header);
+        height: calc(100% - var(--workspace-header));
+        z-index: 800;
+        max-width: 90%;
+        box-shadow: 10px 0 24px rgba(17, 41, 70, .12);
+    }
+}

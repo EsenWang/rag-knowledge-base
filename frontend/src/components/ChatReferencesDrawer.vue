@@ -469,6 +469,12 @@ watch(visible, (open) => {
   border-left: 1px solid var(--td-component-stroke);
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.06);
 
+  .domus-workspace &:not(.is-overlay) {
+    top: var(--workspace-header);
+    box-shadow: none;
+    background: var(--td-bg-color-sidebar);
+  }
+
   &.is-overlay {
     box-shadow: -12px 0 32px rgba(0, 0, 0, 0.12);
   }

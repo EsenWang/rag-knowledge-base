@@ -815,9 +815,9 @@ onMounted(async () => {
   }
 
   .logo-wordmark {
-    font-size: 17px;
+    font-size: 22px;
     font-weight: 600;
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
     color: #111827;
   }
 }
@@ -1227,6 +1227,8 @@ onMounted(async () => {
 }
 
 @media (max-width: 860px) {
+  .header-logo, .header-links { position: absolute; }
+
   .login-layout {
     flex-direction: column;
   }
@@ -1277,6 +1279,27 @@ onMounted(async () => {
   .header-links {
     top: 20px;
     right: 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .login-layout {
+    flex-direction: column;
+    padding-top: 64px;
+    box-sizing: border-box;
+  }
+  .form-section { order: -1; padding: 36px 24px; }
+  .form-panel { max-width: 400px; }
+  .showcase-section { padding: 24px; }
+  .showcase-headline { font-size: 20px; margin-bottom: 8px; }
+  .showcase-description { margin: 0; font-size: 13px; }
+  .header-logo { top: 16px; }
+  .header-links { top: 14px; }
+}
+
+@media (max-width: 480px) {
+  .header-links {
+    .link-text { display: none; }
   }
 }
 </style>
