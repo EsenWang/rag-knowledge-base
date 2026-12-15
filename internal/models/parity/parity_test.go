@@ -459,7 +459,7 @@ func TestLegacyProviderDetection(t *testing.T) {
 		"https://api.lkeap.cloud.tencent.com/v1":            "lkeap",
 		"https://integrate.api.nvidia.com/v1":               "nvidia",
 		"https://api.novita.ai/openai/v1":                   "novita",
-		"https://weknora.weixin.qq.com":                     "domuscloud",
+		"https://cloud.example.invalid":                     "generic",
 		"http://localhost:8000/v1":                          "generic",
 		"":                                                  "generic",
 	}
@@ -638,9 +638,9 @@ func TestDomusCloudTransport(t *testing.T) {
 	require.True(t, ok)
 	require.NotNil(t, v.Endpoint, "Domus Cloud needs a custom endpoint")
 	url, _ := v.Endpoint(providers.EndpointRequest{
-		BaseURL: "https://weknora.weixin.qq.com", ModelType: types.ModelTypeKnowledgeQA,
+		BaseURL: "https://cloud.example.invalid", ModelType: types.ModelTypeKnowledgeQA,
 	})
-	assert.Equal(t, "https://weknora.weixin.qq.com/api/v1/chat/completions", url)
+	assert.Equal(t, "https://cloud.example.invalid/api/v1/chat/completions", url)
 
 	resolved := resolve(t, "domuscloud", "any-model")
 	assert.False(t, resolved.OpenAICompletions.SupportsMultiContent,

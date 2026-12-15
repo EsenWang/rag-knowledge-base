@@ -98,7 +98,7 @@ func legacyRows() []legacyRow {
 		{
 			name: "DomusCloud row with app credentials", model: "domus-chat", typ: types.ModelTypeKnowledgeQA,
 			params: types.ModelParameters{
-				Provider: "domuscloud", BaseURL: "https://weknora.weixin.qq.com",
+				Provider: "domuscloud", BaseURL: "https://cloud.example.invalid",
 				AppID: "app", AppSecret: "secret",
 				ExtraConfig: map[string]string{"remote_model_name": "hunyuan-turbos"},
 			},

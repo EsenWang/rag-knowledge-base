@@ -1,8 +1,6 @@
 // Package providers registers the Domus managed model service.
 //
-// unverified: this is an upstream hosted endpoint with no published API
-// reference — https://weknora.weixin.qq.com/docs documents the upstream
-// product, not the model gateway's wire protocol. Every fact below is taken
+// No hosted endpoint is configured by default. Protocol details are taken
 // from this repository's own clients rather than from vendor documentation,
 // and is cited accordingly:
 //   - one host serves chat, embedding, rerank and VLM. Chat completions and
@@ -40,6 +38,7 @@ package providers
 import (
 	_ "embed"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/EsenWang/rag-knowledge-base/internal/models/api"
@@ -56,28 +55,31 @@ const DomusCloudID = "domuscloud"
 
 // DomusCloudBaseURL is the single service entry point; per-capability paths are
 // appended by the Endpoint hook and the embedding / rerank clients.
-const DomusCloudBaseURL = "https://weknora.weixin.qq.com"
+var DomusCloudBaseURL = strings.TrimRight(strings.TrimSpace(os.Getenv("DOMUS_CLOUD_BASE_URL")), "/")
 
 func newDomusCloudProvider() *Definition {
-	return &Definition{
-		ID:           DomusCloudID,
-		Name:         "Domus Cloud",
-		Names:        map[string]string{"zh-CN": "Domus 云服务"},
-		Description:  "Domus managed models: chat, embedding, rerank, vlm",
-		Descriptions: map[string]string{"zh-CN": "Domus云服务，模型：chat, embedding, rerank, vlm"},
-		Website:      DomusCloudBaseURL,
-		Icon:         domusCloudIcon,
-		API:          api.APIOpenAICompletions,
-		Order:        1,
-		RequiresAuth: true,
-		Auth:         AuthSigned,
-		URLPatterns:  []string{"weknora.weixin.qq.com"},
-		DefaultBaseURLs: map[types.ModelType]string{
+	var defaults map[types.ModelType]string
+	if DomusCloudBaseURL != "" {
+		defaults = map[types.ModelType]string{
 			types.ModelTypeKnowledgeQA: DomusCloudBaseURL,
 			types.ModelTypeEmbedding:   DomusCloudBaseURL,
 			types.ModelTypeRerank:      DomusCloudBaseURL,
 			types.ModelTypeVLLM:        DomusCloudBaseURL,
-		},
+		}
+	}
+	return &Definition{
+		ID:              DomusCloudID,
+		Name:            "Domus Cloud",
+		Names:           map[string]string{"zh-CN": "Domus 云服务"},
+		Description:     "Domus managed models: chat, embedding, rerank, vlm",
+		Descriptions:    map[string]string{"zh-CN": "Domus云服务，模型：chat, embedding, rerank, vlm"},
+		Website:         DomusCloudBaseURL,
+		Icon:            domusCloudIcon,
+		API:             api.APIOpenAICompletions,
+		Order:           1,
+		RequiresAuth:    true,
+		Auth:            AuthSigned,
+		DefaultBaseURLs: defaults,
 		ModelTypes: []types.ModelType{
 			types.ModelTypeKnowledgeQA,
 			types.ModelTypeEmbedding,

@@ -12,6 +12,7 @@ import (
 
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
 
+	"github.com/EsenWang/rag-knowledge-base/internal/models/providers"
 	"github.com/EsenWang/rag-knowledge-base/internal/models/utils"
 	"github.com/EsenWang/rag-knowledge-base/internal/types"
 	secutils "github.com/EsenWang/rag-knowledge-base/internal/utils"
@@ -19,7 +20,6 @@ import (
 )
 
 const (
-	domusCloudReaderBaseURL = "https://weknora.weixin.qq.com/api/v1/doc"
 	// defaultDomusCloudPollTimeout bounds how long one async task is polled;
 	// DOMUS_DOMUSCLOUD_TIMEOUT overrides it. It must stay below
 	// DOMUS_DOCREADER_CALL_TIMEOUT (default 30m) or the hardcoded value, not
@@ -72,6 +72,9 @@ func (p *DomusCloudSignedDocumentReader) ListEngines(ctx context.Context, overri
 }
 
 func (p *DomusCloudSignedDocumentReader) Read(ctx context.Context, req *types.ReadRequest) (*types.ReadResult, error) {
+	if providers.DomusCloudBaseURL == "" {
+		return nil, fmt.Errorf("DOMUS_CLOUD_BASE_URL is not configured")
+	}
 	logger.Infof(ctx, "[DomusCloud] read start file=%q type=%q engine=%q hasURL=%v contentLen=%d requestID=%q",
 		req.FileName, req.FileType, req.ParserEngine, strings.TrimSpace(req.URL) != "", len(req.FileContent), req.RequestID)
 	body := httpReadRequest{
@@ -93,7 +96,7 @@ func (p *DomusCloudSignedDocumentReader) Read(ctx context.Context, req *types.Re
 		logger.Errorf(context.Background(), "[DomusCloud] marshal read request: %v", err)
 		return nil, fmt.Errorf("http marshal read request: %w", err)
 	}
-	httpReq, err := p.newSignedRequest(ctx, http.MethodPost, domusCloudReaderBaseURL+"/reader", jsonBody)
+	httpReq, err := p.newSignedRequest(ctx, http.MethodPost, providers.DomusCloudBaseURL+"/api/v1/doc/reader", jsonBody)
 	if err != nil {
 		logger.Errorf(context.Background(), "[DomusCloud] signed read request: %v", err)
 		return nil, err
@@ -152,7 +155,7 @@ func (p *DomusCloudSignedDocumentReader) pollTaskResult(ctx context.Context, tas
 		pollCtx, cancel = context.WithTimeout(ctx, p.pollTimeout)
 		defer cancel()
 	}
-	statusURL := domusCloudReaderBaseURL + "/" + taskID
+	statusURL := providers.DomusCloudBaseURL + "/api/v1/doc/" + taskID
 	currentInterval := p.initialPollInterval
 	for {
 		httpReq, err := p.newSignedRequest(pollCtx, http.MethodGet, statusURL, nil)

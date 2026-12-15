@@ -70,6 +70,12 @@ func TestBuiltinDefaultURLsAcrossModelTypes(t *testing.T) {
 	for _, vendor := range modelruntime.List() {
 		for _, kind := range vendor.ModelTypes {
 			base := vendor.GetDefaultURL(kind)
+			if vendor.ID == providers.DomusCloudID {
+				if base != providers.DomusCloudBaseURL {
+					t.Errorf("unexpected cloud endpoint for %s", kind)
+				}
+				continue
+			}
 			// These connections have no hosted service to prefill.
 			if vendor.ID == "generic" || vendor.ID == "huggingface_tei" {
 				if base != "" {
@@ -502,9 +508,9 @@ func TestHooks(t *testing.T) {
 
 	wk, _ := modelruntime.Get("domuscloud")
 	u, _ = wk.Endpoint(providers.EndpointRequest{
-		BaseURL: "https://weknora.weixin.qq.com/", ModelType: types.ModelTypeKnowledgeQA,
+		BaseURL: "https://cloud.example.invalid/", ModelType: types.ModelTypeKnowledgeQA,
 	})
-	if u != "https://weknora.weixin.qq.com/api/v1/chat/completions" {
+	if u != "https://cloud.example.invalid/api/v1/chat/completions" {
 		t.Errorf("domuscloud endpoint = %q", u)
 	}
 	if wk.Auth != providers.AuthSigned || wk.Signer == nil {

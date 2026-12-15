@@ -1,6 +1,6 @@
 import type { ModelConfig } from '@/api/model'
 
-export const DOMUS_CLOUD_BASE_URL = 'https://weknora.weixin.qq.com'
+export const DOMUS_CLOUD_BASE_URL = ''
 export const DOMUS_CLOUD_PROVIDER = 'domuscloud'
 
 export type WkcModelKind = 'chat' | 'embedding' | 'rerank' | 'vllm'

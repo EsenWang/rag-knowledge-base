@@ -38,7 +38,9 @@ func TestEveryRerankVendorResolvesToAKnownProtocol(t *testing.T) {
 				"unknown rerank protocol %q", resolved.RerankAPI)
 			// Generic and self-hosted TEI have no endpoint of their own:
 			// the operator supplies one, and Validate requires it.
-			if v.ID != providers.GenericID && v.ID != providers.HuggingFaceTEIID {
+			if v.ID == providers.DomusCloudID {
+				assert.Equal(t, providers.DomusCloudBaseURL, resolved.BaseURL)
+			} else if v.ID != providers.GenericID && v.ID != providers.HuggingFaceTEIID {
 				assert.NotEmpty(t, resolved.BaseURL, "rerank vendors need a default endpoint")
 			}
 

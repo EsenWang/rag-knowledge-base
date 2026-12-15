@@ -25,6 +25,9 @@ func NewDomusCloudService(
 }
 
 func IsDomusCloudDocReaderAddr(addr string) bool {
+	if providers.DomusCloudBaseURL == "" {
+		return false
+	}
 	readerURL := strings.TrimRight(providers.DomusCloudBaseURL, "/") + "/api/v1/doc/reader"
 	return strings.TrimSuffix(strings.TrimSpace(addr), "/") == readerURL
 }

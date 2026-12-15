@@ -1076,7 +1076,7 @@ test('the vision picker lists the vendor models the backend scoped to it', async
 const cloudProvider = {
   value: 'domuscloud', label: 'Domus Cloud', description: '', order: 1,
   modelTypes: ['chat', 'embedding', 'rerank', 'vllm'],
-  defaultUrls: Object.fromEntries(['chat', 'embedding', 'rerank', 'vllm'].map(type => [type, 'https://weknora.weixin.qq.com'])),
+  defaultUrls: Object.fromEntries(['chat', 'embedding', 'rerank', 'vllm'].map(type => [type, 'https://cloud.example.invalid'])),
   models: [],
 }
 
