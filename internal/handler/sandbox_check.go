@@ -105,7 +105,7 @@ func (h *SystemHandler) CheckSandboxConfig(c *gin.Context) {
 	}
 	tenant, _ := types.TenantInfoFromContext(c.Request.Context())
 	if tenant == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"code": 1, "msg": "空间为空"})
+		c.JSON(http.StatusBadRequest, gin.H{"code": 1, "msg": "组织为空"})
 		return
 	}
 

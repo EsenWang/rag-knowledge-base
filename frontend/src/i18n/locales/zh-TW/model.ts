@@ -42,13 +42,13 @@ export default {
   },
   modelCatalog: {
     title: '模型目錄',
-    description: '模型目錄決定新增模型時可選的模型清單，以及脈絡視窗、是否支援思考等預設參數。在這裡修改後，所有空間立即生效。',
+    description: '模型目錄決定新增模型時可選的模型清單，以及脈絡視窗、是否支援思考等預設參數。在這裡修改後，所有組織立即生效。',
     howItWorks: '設定如何生效',
     layers: {
       builtin: '內建目錄：隨版本發布的預設模型清單。',
       deployment: '部署檔案：伺服器上的 models.json，可覆蓋內建目錄。',
       console: '管理員修改：在本頁所做的修改，優先於以上兩者。',
-      explicit: '各空間在模型設定中填寫的參數始終優先；修改目錄不會改寫已儲存的模型。'
+      explicit: '各組織在模型設定中填寫的參數始終優先；修改目錄不會改寫已儲存的模型。'
     },
     add: '新增模型',
     more: '更多',
@@ -101,7 +101,7 @@ export default {
     noLevels: '無',
     sourceLink: '廠商文件',
     customHint: '這是管理員在本頁新增的模型，參數均來自這裡的設定。',
-    fieldsHint: '各空間在模型設定中填寫的參數仍然優先。輸入框留空即復原預設值。',
+    fieldsHint: '各組織在模型設定中填寫的參數仍然優先。輸入框留空即復原預設值。',
     context: '脈絡視窗',
     contextDesc: '模型一次可處理的最大 token 數。',
     output: '最大輸出',
@@ -160,7 +160,7 @@ export default {
     historyVersion: '版本 {version}',
     historyCurrent: '當前',
     historyRestore: '復原',
-    historyRestoreConfirm: '復原到版本 {version} 的設定，並立即對所有空間生效？',
+    historyRestoreConfirm: '復原到版本 {version} 的設定，並立即對所有組織生效？',
     historyEmpty: '暫無歷史版本',
     historyModels: '修改了 {count} 個模型',
     historyNoOverrides: '無管理員修改'
@@ -267,8 +267,8 @@ export default {
     },
     builtinModels: {
       title: '內建模型',
-      description: '內建模型對所有空間可見，敏感資訊會被隱藏，且不可編輯或刪除。',
-      descriptionAdmin: '內建模型對所有空間可見。系統管理員可編輯設定和憑據；刪除仍由部署設定管理。',
+      description: '內建模型對所有組織可見，敏感資訊會被隱藏，且不可編輯或刪除。',
+      descriptionAdmin: '內建模型對所有組織可見。系統管理員可編輯設定和憑據；刪除仍由部署設定管理。',
       viewGuide: '查看內建模型管理指南'
     },
     toasts: {

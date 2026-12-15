@@ -93,7 +93,7 @@ export default {
     unknown: '未知',
     globalSettings: {
       title: '系統設定',
-      description: '平台級運行時設定，儲存後立即對所有空間生效。僅系統管理員可見可改。',
+      description: '平台級運行時設定，儲存後立即對所有組織生效。僅系統管理員可見可改。',
       loading: '載入中...',
       empty: '暫無可設定的系統設定',
       saving: '儲存中',
@@ -132,7 +132,7 @@ export default {
         },
         target: {
           bulkQuota: '批次同步：預設存儲配額',
-          bulkQuotaDiff: '應用到 {count} 個空間（{gb} GB）',
+          bulkQuotaDiff: '應用到 {count} 個組織（{gb} GB）',
           promoteIdempotent: '目標已是系統管理員（冪等）',
           revokeNoop: '目標本就不是系統管理員（冪等）',
           requiredRole: '需要角色：{role}',
@@ -172,17 +172,17 @@ export default {
         }
       },
       bulkApply: {
-        label: '應用到所有現有空間',
-        tooltip: '儲存的值預設只對之後新建的空間生效；點擊此按鈕將當前值同步寫入所有現有空間。',
+        label: '應用到所有現有組織',
+        tooltip: '儲存的值預設只對之後新建的組織生效；點擊此按鈕將當前值同步寫入所有現有組織。',
         confirmBtn: '應用',
-        confirmBody: '將把所有現有空間的存儲配額覆蓋為 {value} {unit}。如有空間被運維單獨調整過的配額，也會一併被覆蓋。是否繼續？',
-        success: '已將 {count} 個空間的存儲配額更新為 {value} {unit}',
-        failed: '應用到所有空間失敗'
+        confirmBody: '將把所有現有組織的存儲配額覆蓋為 {value} {unit}。如有組織被運維單獨調整過的配額，也會一併被覆蓋。是否繼續？',
+        success: '已將 {count} 個組織的存儲配額更新為 {value} {unit}',
+        failed: '應用到所有組織失敗'
       },
       userList: {
         title: '平台使用者列表',
         rowLabel: '使用者管理',
-        rowDesc: '檢視平台上的全部註冊使用者（跨空間），支援分頁與依使用者名稱/郵箱篩選。',
+        rowDesc: '檢視平台上的全部註冊使用者（跨組織），支援分頁與依使用者名稱/郵箱篩選。',
         searchPlaceholder: '依使用者名稱或郵箱篩選（目前頁面）',
         refresh: '重新整理',
         active: '正常',
@@ -297,13 +297,13 @@ export default {
         cancelBtn: '取消',
         emptyValue: '（空）',
         bodyAuthRegistrationMode: '即將把「{label}」改為：{value}\n\n如果切到 self_serve，公網任何人都可以註冊帳號 — 務必確認是預期行為。',
-        bodySandboxDockerEnabled: '打開後，空間管理員可以把沙箱指到本機 Docker。本機 docker.sock 等同宿主機 root，只適合已掛載 daemon 或配了 TLS 遠程 tcp:// 的私有化單機。'
+        bodySandboxDockerEnabled: '打開後，組織管理員可以把沙箱指到本機 Docker。本機 docker.sock 等同宿主機 root，只適合已掛載 daemon 或配了 TLS 遠程 tcp:// 的私有化單機。'
       },
       enumLabels: {
         auth: {
           default_tenant_mode: {
-            create_personal: '自動建立個人空間',
-            tenantless: '不自動建立空間'
+            create_personal: '自動建立個人組織',
+            tenantless: '不自動建立組織'
           },
           registration_mode: {
             self_serve: '自助註冊（任何人可註冊）',
@@ -325,12 +325,12 @@ export default {
           wiki_concurrency: '每個服務實例的 Wiki 專用 Worker 併發數，與上遊任務池相互隔離。最小值為 1；修改後需重啟服務行程方可生效。'
         },
         tenant: {
-          max_owned_per_user: '每個非超管使用者透過自助建立可擁有的最大空間數。每次建立空間時實時讀取，修改後立即生效。0 表示使用內建預設值 10；負數表示完全關閉限制（不建議在公開部署使用）。',
-          self_service_creation_enabled: '是否允許非超管使用者主動建立空間。關閉後，普通使用者只能透過邀請加入已有空間；跨空間超管仍可建立。修改後立即生效。',
-          default_storage_quota_gb: '新建空間時預設分配的存儲配額（GB），包含向量、原文、文字、索引等。僅在建立時讀取，修改後只對之後新建的空間生效，不會回寫已存在的空間。0 或負數表示使用內建預設值 10GB。',
-          default_storage_quota_mb: '包括註冊自動建立的個人空間。正數優先於 GB 設定；0 或負數沿用 GB 設定。每個設定按資料庫、環境變數、內建預設值的順序讀取，僅影響之後新建的空間。',
-          auto_create_api_key: '為新空間自動生成 full_access API Key，並在建立回應中返回明文 token。僅用於相容依賴舊行為的集成；預設關閉，建議透過 API Key 管理顯式建立。',
-          auto_accept_invitation: '開啟後，空間管理員透過電子信箱邀請已註冊使用者時，對方會立即成為成員，不再經過收件匣確認。關閉時保持「發出邀請 → 被邀請人確認」流程。修改後立即生效。'
+          max_owned_per_user: '每個非超管使用者透過自助建立可擁有的最大組織數。每次建立組織時實時讀取，修改後立即生效。0 表示使用內建預設值 10；負數表示完全關閉限制（不建議在公開部署使用）。',
+          self_service_creation_enabled: '是否允許非超管使用者主動建立組織。關閉後，普通使用者只能透過邀請加入已有組織；跨組織超管仍可建立。修改後立即生效。',
+          default_storage_quota_gb: '新建組織時預設分配的存儲配額（GB），包含向量、原文、文字、索引等。僅在建立時讀取，修改後只對之後新建的組織生效，不會回寫已存在的組織。0 或負數表示使用內建預設值 10GB。',
+          default_storage_quota_mb: '包括註冊自動建立的個人組織。正數優先於 GB 設定；0 或負數沿用 GB 設定。每個設定按資料庫、環境變數、內建預設值的順序讀取，僅影響之後新建的組織。',
+          auto_create_api_key: '為新組織自動生成 full_access API Key，並在建立回應中返回明文 token。僅用於相容依賴舊行為的集成；預設關閉，建議透過 API Key 管理顯式建立。',
+          auto_accept_invitation: '開啟後，組織管理員透過電子信箱邀請已註冊使用者時，對方會立即成為成員，不再經過收件匣確認。關閉時保持「發出邀請 → 被邀請人確認」流程。修改後立即生效。'
         },
         ssrf: {
           whitelist: 'SSRF 防護白名單。可填入 example.com / *.foo.com / 10.0.0.0/8 / 2001:db8::1。修改後立即生效。SSRF_WHITELIST_EXTRA 環境變數仍由部署方維護，不在此處覆蓋。'
@@ -340,7 +340,7 @@ export default {
         },
         auth: {
           registration_mode: '註冊模式。開放註冊允許任何人建立帳號；僅限邀請註冊要求有效邀請連結；禁止註冊不允許建立帳號，但已有帳號仍可接受邀請。儲存後立即生效。',
-          default_tenant_mode: '公開註冊後的空間初始化策略。create_personal 會自動建立個人空間並授予 Owner；tenantless 僅建立帳戶，使用者需要接受邀請或主動建立空間。只影響之後註冊的使用者。',
+          default_tenant_mode: '公開註冊後的組織初始化策略。create_personal 會自動建立個人組織並授予 Owner；tenantless 僅建立帳戶，使用者需要接受邀請或主動建立組織。只影響之後註冊的使用者。',
           complex_password_enabled: '是否啟用複雜密碼。開啟後密碼必須包含大小寫字母、數字和特殊字符。修改後立即生效，只影響新註冊使用者或新密碼修改/重設操作。特殊字符包含：{specialChars}'
         }
       },
@@ -357,11 +357,11 @@ export default {
           wiki_concurrency: 'Wiki Worker 併發數'
         },
         tenant: {
-          max_owned_per_user: '每使用者最大空間數',
-          self_service_creation_enabled: '允許使用者自助建立空間',
-          default_storage_quota_gb: '新空間預設存儲配額 (GB)',
-          default_storage_quota_mb: '新空間預設存儲配額 (MB)',
-          auto_create_api_key: '建立空間時自動生成 API Key',
+          max_owned_per_user: '每使用者最大組織數',
+          self_service_creation_enabled: '允許使用者自助建立組織',
+          default_storage_quota_gb: '新組織預設存儲配額 (GB)',
+          default_storage_quota_mb: '新組織預設存儲配額 (MB)',
+          auto_create_api_key: '建立組織時自動生成 API Key',
           auto_accept_invitation: '邀請已註冊使用者時自動加入'
         },
         ssrf: {
@@ -372,7 +372,7 @@ export default {
         },
         auth: {
           registration_mode: '註冊模式',
-          default_tenant_mode: '註冊預設空間策略',
+          default_tenant_mode: '註冊預設組織策略',
           complex_password_enabled: '啟用複雜密碼'
         }
       },
@@ -433,7 +433,7 @@ export default {
           knowledgeBaseLabel: '知識庫 ID',
           knowledgeLabel: '文件 ID',
           taskIDLabel: '業務任務 ID',
-          tenantLabel: '空間 ID',
+          tenantLabel: '組織 ID',
           sourceLabel: '來源 ID',
           targetLabel: '目標 ID',
           sourceKBLabel: '來源知識庫',
@@ -598,12 +598,12 @@ export default {
           restartHint: 'Worker 設定需重啟生效'
         },
         tenant: {
-          title: '空間預設值',
-          description: '設定新空間的初始配額與相容性行為，不會自動改寫已有空間。'
+          title: '組織預設值',
+          description: '設定新組織的初始配額與相容性行為，不會自動改寫已有組織。'
         },
         access: {
           title: '註冊與存取',
-          description: '管理註冊方式、密碼要求及使用者建立空間的規則。'
+          description: '管理註冊方式、密碼要求及使用者建立組織的規則。'
         }
       },
       priorityHint: {

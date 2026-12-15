@@ -18,7 +18,7 @@ export default {
     help: {
       label: '助手說明',
       title: 'Domus 助手能做什麼',
-      identity: '助手以你的身份工作。它能看到和修改的範圍，與你在這個空間裡的角色一致，不會超出你的權限。',
+      identity: '助手以你的身份工作。它能看到和修改的範圍，與你在這個組織裡的角色一致，不會超出你的權限。',
       page: '打開後會附帶目前頁面，可以據此梳理內容、設定智慧代理和自動化，或代為填寫表單。它不會替你點擊按鈕或儲存。',
       access: '輸入框下方可以切換權限：唯讀、修改前確認、自動執行。刪除始終需要你確認。管理員限制的最高等級無法突破。'
     },
@@ -37,7 +37,7 @@ export default {
       chat: '我可以概括這次對話做了什麼，核對最後一輪回答，並幫你想好還能接著問什麼。',
       message: '我可以追溯這則回答的來源、核對關鍵資訊，幫你整理成可重複使用的內容。',
       artifacts: '我可以按時間和類型整理這些檔案，找到它們來自哪次對話，以及怎樣讓智慧代理把結果儲存下來。',
-      organizations: '我可以幫你看清各共享空間裡有哪些知識庫和智慧代理，以及怎樣建立、加入或邀請成員。'
+      organizations: '我可以幫你看清各共享組織裡有哪些知識庫和智慧代理，以及怎樣建立、加入或邀請成員。'
     },
     settingsPages: {
       fallback: {
@@ -77,14 +77,14 @@ export default {
         q3: '工作區變數和我個人的變數有什麼區別？'
       },
       tenant: {
-        description: '我可以幫你看這個空間的名稱、配額和基本資訊，以及哪些可以改。',
-        q1: '這個空間的名稱和儲存配額是多少？',
-        q2: '怎樣修改空間名稱或描述？',
+        description: '我可以幫你看這個組織的名稱、配額和基本資訊，以及哪些可以改。',
+        q1: '這個組織的名稱和儲存配額是多少？',
+        q2: '怎樣修改組織名稱或描述？',
         q3: '儲存快用完時會有什麼影響？'
       },
       members: {
         description: '我可以幫你看成員和角色、說明邀請方式，以及各角色能做什麼。',
-        q1: '這個空間現在有哪些成員、分別是什麼角色？',
+        q1: '這個組織現在有哪些成員、分別是什麼角色？',
         q2: '怎樣邀請新成員加入？',
         q3: '管理員和一般成員的權限差在哪裡？'
       },
@@ -95,15 +95,15 @@ export default {
         q3: '怎樣給歷史對話建立索引？'
       },
       memory: {
-        description: '我可以區分工作區記憶和個人記憶，並說明怎樣讓智慧代理記住空間約定。',
+        description: '我可以區分工作區記憶和個人記憶，並說明怎樣讓智慧代理記住組織約定。',
         q1: '工作區記憶和我的個人記憶有什麼不同？',
         q2: '現在啟用了哪些記憶規則？',
-        q3: '怎樣讓智慧代理記住這個空間的約定？'
+        q3: '怎樣讓智慧代理記住這個組織的約定？'
       },
       ollama: {
-        description: '我可以指導你連線本機 Ollama，並把拉下來的模型加到這個空間。',
+        description: '我可以指導你連線本機 Ollama，並把拉下來的模型加到這個組織。',
         q1: '怎樣連線本機的 Ollama？',
-        q2: '連上之後要怎樣把模型加到空間裡？',
+        q2: '連上之後要怎樣把模型加到組織裡？',
         q3: 'Ollama 連不上時通常要檢查什麼？'
       },
       domuscloud: {
@@ -149,9 +149,9 @@ export default {
         q3: '升級前需要檢查或備份什麼？'
       },
       'system-global': {
-        description: '我可以幫你看這套部署的全域性配置、使用者與空間，以及安全相關開關。',
+        description: '我可以幫你看這套部署的全域性配置、使用者與組織，以及安全相關開關。',
         q1: '這套部署的全域性配置有哪些？',
-        q2: '怎樣管理平台上的使用者和空間？',
+        q2: '怎樣管理平台上的使用者和組織？',
         q3: '安全相關的開關分別管什麼？'
       },
       'system-global-access': {
@@ -167,10 +167,10 @@ export default {
         q3: '系統管理員和一般使用者差在哪裡？'
       },
       'system-global-tenant': {
-        description: '我可以說明平台上的空間策略、預設配額，以及新建空間時會套用什麼。',
-        q1: '新建空間時會套用哪些預設設定？',
-        q2: '怎樣限制一個人能建立多少個空間？',
-        q3: '空間的預設儲存配額是多少？'
+        description: '我可以說明平台上的組織策略、預設配額，以及新建組織時會套用什麼。',
+        q1: '新建組織時會套用哪些預設設定？',
+        q2: '怎樣限制一個人能建立多少個組織？',
+        q3: '組織的預設儲存配額是多少？'
       },
       'system-global-runtime': {
         description: '我可以說明執行時、任務和資源相關的全域性選項分別影響什麼。',
@@ -191,9 +191,9 @@ export default {
         q3: '哪些項不建議在正式環境隨便改？'
       },
       'model-catalog': {
-        description: '我可以幫你瀏覽模型目錄、說明怎樣把廠商模型加到空間。',
+        description: '我可以幫你瀏覽模型目錄、說明怎樣把廠商模型加到組織。',
         q1: '目錄裡有哪些廠商和模型可以接入？',
-        q2: '怎樣把目錄裡的模型加到當前空間？',
+        q2: '怎樣把目錄裡的模型加到當前組織？',
         q3: '某個廠商還缺什麼配置才能用？'
       },
       'runtime-queues': {
@@ -203,20 +203,20 @@ export default {
         q3: '怎樣檢視某個佇列裡正在跑的任務？'
       },
       'platform-api-keys': {
-        description: '我可以區分平台 Key 和空間 Key，並說明怎樣建立和作廢。',
-        q1: '平台 API Key 和空間 Key 有什麼區別？',
-        q2: '怎樣建立一把只能訪問某個空間的 Key？',
+        description: '我可以區分平台 Key 和組織 Key，並說明怎樣建立和作廢。',
+        q1: '平台 API Key 和組織 Key 有什麼區別？',
+        q2: '怎樣建立一把只能訪問某個組織的 Key？',
         q3: '金鑰外洩後要怎麼立刻作廢？'
       },
       'system-audit-log': {
         description: '我可以幫你篩選審計記錄、找出高風險操作，並說明日誌保留多久。',
         q1: '最近有哪些高風險操作？',
-        q2: '怎樣按人、按空間篩選審計記錄？',
+        q2: '怎樣按人、按組織篩選審計記錄？',
         q3: '這些日誌會保留多久？'
       },
       'integration-im': {
-        description: '我可以指導你把飛書、企微等 IM 接到這個空間，並排查收不到訊息的原因。',
-        q1: '怎樣把飛書或企微接到這個空間？',
+        description: '我可以指導你把飛書、企微等 IM 接到這個組織，並排查收不到訊息的原因。',
+        q1: '怎樣把飛書或企微接到這個組織？',
         q2: '接入後使用者要怎樣在 IM 裡用智慧代理？',
         q3: '機器人收不到訊息時要檢查什麼？'
       },
@@ -359,7 +359,7 @@ export default {
     },
     access: {
       title: '權限等級',
-      capped: '空間管理員未開放這一等級',
+      capped: '組織管理員未開放這一等級',
       page: {
         label: '查看和填寫目前頁面',
         desc: '讀取左側頁面，並可代為填寫表單；不會點擊按鈕或儲存'
@@ -457,9 +457,9 @@ export default {
       artifactRecent: '最近產生了哪些檔案？',
       artifactSources: '這些檔案分別來自哪次對話？',
       artifactCreate: '怎樣讓智慧代理把結果儲存成檔案？',
-      organizationShared: '這些共享空間分別共享了哪些知識庫和智慧代理？',
-      organizationJoin: '怎樣加入一個既有的共享空間？',
-      organizationCreate: '怎樣建立一個共享空間並邀請成員？'
+      organizationShared: '這些共享組織分別共享了哪些知識庫和智慧代理？',
+      organizationJoin: '怎樣加入一個既有的共享組織？',
+      organizationCreate: '怎樣建立一個共享組織並邀請成員？'
     }
   },
   agentSettings: {
@@ -653,7 +653,7 @@ export default {
       durationMinutes: '{n} 分鐘'
     },
     grants: {
-      intro: '這裡的操作在以後的執行中無需再次審批。只針對具體資源；更換智慧代理或你的空間角色變化後自動失效。需要每次審批的工具不會出現在這裡。',
+      intro: '這裡的操作在以後的執行中無需再次審批。只針對具體資源；更換智慧代理或你的組織角色變化後自動失效。需要每次審批的工具不會出現在這裡。',
       active: '已授權',
       none: '暫無長期授權',
       lapsed: '設定已變化，此授權暫不生效',
@@ -976,7 +976,7 @@ export default {
       historyRounds: '保留最近幾輪對話作為脈絡',
       retainRetrievalHistory: '保留此前輪次的知識庫檢索結果。關閉時每輪重新檢索',
       rewrite: '多輪對話時自動改寫使用者問題，消解指代和補全省略',
-      memoryEnabled: '允許該智慧代理讀取並補充你的長期記憶。關閉後，與它的對話既不會讀取記憶，也不會新增記憶。空間或個人設定關閉時，這裡開啟也不會生效',
+      memoryEnabled: '允許該智慧代理讀取並補充你的長期記憶。關閉後，與它的對話既不會讀取記憶，也不會新增記憶。組織或個人設定關閉時，這裡開啟也不會生效',
       queryUnderstandModel: '用於問題理解（改寫與意圖識別）的模型，留空則復用主對話模型',
       rewriteSystemPrompt: '用於問題改寫的系統提示語（留空使用預設）',
       rewriteUserPrompt: '用於問題改寫的使用者提示語模板（留空使用預設）',
@@ -1428,9 +1428,9 @@ export default {
           list_tasks: '查詢佇列工作'
         },
         workspace: {
-          get: '查詢目前空間資訊',
-          update: '修改目前空間基本資訊',
-          list_members: '查詢目前空間成員'
+          get: '查詢目前組織資訊',
+          update: '修改目前組織基本資訊',
+          list_members: '查詢目前組織成員'
         },
         system: {
           get_info: '查詢版本與系統資訊'
@@ -1475,8 +1475,8 @@ export default {
           uninstall: '解除安裝技能',
           set_enabled: '設定技能啟用狀態',
           list: '取得可執行技能清單',
-          list_catalog: '取得工作空間技能清單',
-          get_catalog: '取得工作空間技能詳細資訊',
+          list_catalog: '取得組織技能清單',
+          get_catalog: '取得組織技能詳細資訊',
           install_catalog: '將目錄技能安裝至沙箱'
         },
         automation: {
@@ -1725,11 +1725,11 @@ export default {
     title: '助手',
     description: '設定 {name} 的入口、開啟方式和權限等級。',
     introTitle: '助手只能做你本人有權限做的事',
-    introDescription: '助手以你的身分操作，能看到和變更的範圍與你在空間裡的角色一致。權限等級只會在此基礎上進一步收緊，不會放寬。',
+    introDescription: '助手以你的身分操作，能看到和變更的範圍與你在組織裡的角色一致。權限等級只會在此基礎上進一步收緊，不會放寬。',
     personalGroup: '個人偏好',
     accessLabel: '權限等級',
     accessDescription: '決定助手變更內容前是否先請你確認。也可以在助手輸入框下方隨時切換。',
-    accessCeilingHint: '空間管理員將最高等級設為「{level}」。',
+    accessCeilingHint: '組織管理員將最高等級設為「{level}」。',
     entryLabel: '入口位置',
     entryDescription: '無論選哪種，都可以在命令面板（{shortcut}）中開啟助手。',
     entries: {
@@ -1743,12 +1743,12 @@ export default {
       docked: '固定在右側',
       floating: '懸浮'
     },
-    workspaceGroup: '空間設定',
+    workspaceGroup: '組織設定',
     adminOnly: '僅管理員可修改',
     nameLabel: '助手名稱',
-    nameDescription: '空間內所有成員看到的名稱，留空使用預設名稱。',
+    nameDescription: '組織內所有成員看到的名稱，留空使用預設名稱。',
     ceilingLabel: '最高權限等級',
-    ceilingDescription: '成員能選擇的最高等級。設為「唯讀」後，助手在這個空間裡不會做任何變更。',
+    ceilingDescription: '成員能選擇的最高等級。設為「唯讀」後，助手在這個組織裡不會做任何變更。',
     saved: '已儲存',
     saveFailed: '儲存失敗：{message}'
   },
@@ -1889,7 +1889,7 @@ export default {
       rerankModel: 'ReRank 模型',
       rerankModelDesc: '用於對知識庫檢索結果進行重排序，提高回答準確性',
       rerankModelPlaceholder: '請選擇 ReRank 模型',
-      rerankModelOptionalHint: '當前作用域內暫無 RAG 類型知識庫，可不填；後續若加入 RAG 知識庫，將自動使用空間預設重排模型，仍建議顯式設定。',
+      rerankModelOptionalHint: '當前作用域內暫無 RAG 類型知識庫，可不填；後續若加入 RAG 知識庫，將自動使用組織預設重排模型，仍建議顯式設定。',
       maxIterations: '最大疊代次數',
       maxIterationsLimit: '限制',
       maxIterationsUnlimited: '不限制',
@@ -1926,14 +1926,14 @@ export default {
       skillsConfig: '技能',
       skillsConfigDesc: '先選擇運行沙箱，再從下面清單選用技能。沒裝到該沙箱的會顯示「安裝」，裝好後才能勾選。',
       hostSkillsConfigDesc: '從下面清單選用已經裝到這台電腦上的技能。沒裝的會顯示「安裝」，裝好後才能勾選。',
-      hostSkillsSelectionDesc: '這裡列出空間目錄中的技能。已經裝到這台電腦上的可以直接用；沒裝的請先點「安裝」。',
+      hostSkillsSelectionDesc: '這裡列出組織目錄中的技能。已經裝到這台電腦上的可以直接用；沒裝的請先點「安裝」。',
       hostSelectSkillsDesc: '勾選要給這個智慧代理用的技能。沒裝到這台電腦上的不能勾選，請先點右側「安裝」。',
       hostSkillsAllListHint: '「全部」只包含已經裝到這台電腦上的技能。沒裝的不會自動帶上，點「安裝」裝好後才會算進去。',
       hostInstallToThisComputer: '安裝到這台電腦',
       hostUpgradeOnThisComputer: '把這台電腦上的技能升級到目錄版本',
       hostSkillDisabled: '已在本機停用',
       skillsSelection: '技能清單',
-      skillsSelectionDesc: '這裡列出空間目錄中的技能。已裝到當前沙箱的可以直接用；沒裝的請先點「安裝」。',
+      skillsSelectionDesc: '這裡列出組織目錄中的技能。已裝到當前沙箱的可以直接用；沒裝的請先點「安裝」。',
       skillsAll: '全部',
       skillsSelected: '指定',
       skillsNone: '停用',
@@ -1942,7 +1942,7 @@ export default {
       skillsAllListHint: '「全部」只包含已裝到此沙箱的技能。沒裝的不會自動帶上，點「安裝」裝好後才會算進去。',
       skillsGroupAvailable: '可用',
       skillsGroupUnavailable: '不可用',
-      noSkillsAvailable: '空間目錄裡還沒有技能。',
+      noSkillsAvailable: '組織目錄裡還沒有技能。',
       skillsNeedSandbox: '請先選擇運行沙箱。',
       goSandboxSettings: '管理沙箱',
       goSkillSettings: '管理技能',
@@ -1957,7 +1957,7 @@ export default {
       sandboxBackendDefault: '不啟用',
       sandboxBackendHint: '未選擇時不會執行技能指令碼。',
       sandboxBackendMissing: '設定已刪除',
-      sandboxNoConfigs: '當前空間還沒有沙箱，技能指令碼不會執行。',
+      sandboxNoConfigs: '當前組織還沒有沙箱，技能指令碼不會執行。',
       skillsInfoTitle: '技能與沙箱如何聯動？',
       skillsInfoContent: '技能是預裝的專業知識模組，指令碼在所選沙箱中隔離執行。可用清單來自該沙箱已安裝的技能；同一會話的沙箱一旦建立，後續附件、產物與銷毀都會鎖定在建立時那份設定上，改沙箱只影響之後新建的會話。'
     },
@@ -1979,8 +1979,8 @@ export default {
     },
     shareScope: {
       title: '共享範圍說明',
-      desc: '空間成員以唯讀方式使用該智慧代理，將遵循您當前設定的能力與資源；您對智慧代理的修改會同步給已共享的空間。如需允許空間成員編輯知識庫內容，請將知識庫共享到空間。',
-      skillSecretsWarning: '該智慧代理啟用了技能：空間成員使用時，技能會在本空間的沙箱中運行，並帶上管理員為技能設定的環境變數（如 API Key），成員可以讓智慧代理讀出這些值。請在可以接受這一點時再共享。',
+      desc: '組織成員以唯讀方式使用該智慧代理，將遵循您當前設定的能力與資源；您對智慧代理的修改會同步給已共享的組織。如需允許組織成員編輯知識庫內容，請將知識庫共享到組織。',
+      skillSecretsWarning: '該智慧代理啟用了技能：組織成員使用時，技能會在本組織的沙箱中運行，並帶上管理員為技能設定的環境變數（如 API Key），成員可以讓智慧代理讀出這些值。請在可以接受這一點時再共享。',
       knowledgeBase: '知識庫',
       chatModel: '對話模型',
       rerankModel: '重排模型',
@@ -2005,7 +2005,7 @@ export default {
       title: '暫無自定義智慧代理',
       description: '點擊右上角按鈕建立您的第一個智慧代理',
       sharedTitle: '暫無共享智慧代理',
-      sharedDescription: '您可以加入空間或請求他人將智慧代理共享給您',
+      sharedDescription: '您可以加入組織或請求他人將智慧代理共享給您',
       favoritesTitle: '暫無收藏',
       favoritesDescription: '在智慧代理卡片右上角點擊星標即可收藏',
       recentsTitle: '暫無最近存取',
@@ -2014,8 +2014,8 @@ export default {
     sections: {
       builtin: '內建',
       mine: '我建立的',
-      tenantOthers: '本空間 · 其他成員',
-      tenantReadonly: '本空間 · 僅查看',
+      tenantOthers: '本組織 · 其他成員',
+      tenantReadonly: '本組織 · 僅查看',
       sharedByMe: '我共享的',
       sharedEditable: '共享給我 · 可編輯',
       sharedReadonly: '共享給我 · 僅查看'

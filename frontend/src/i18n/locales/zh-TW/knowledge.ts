@@ -156,7 +156,7 @@ export default {
       description: '選擇此知識庫要寫入的向量存儲。綁定不可更改 — 如需將現有 KB 遷移到其他存儲，請建立新 KB 並重新索引。',
       loading: '正在載入向量存儲清單...',
       engineLabel: '向量存儲',
-      engineDesc: '從全局向量存儲設定中選擇，或保持系統預設以使用空間的 RETRIEVE_DRIVER 引擎。',
+      engineDesc: '從全局向量存儲設定中選擇，或保持系統預設以使用組織的 RETRIEVE_DRIVER 引擎。',
       boundLabel: '已綁定的向量存儲',
       systemDefault: '系統預設',
       immutableHint: '建立後不可更改。如需遷移，請建立一個綁定到目標存儲的新 KB 並重新索引。',
@@ -483,11 +483,11 @@ export default {
       storageChangeConfirm: '知識庫中已有檔案，更改存儲引擎後舊檔案可能無法正常存取。是否確認更改？'
     },
     share: {
-      description: '將知識庫共享給空間，讓空間成員可以存取和使用',
+      description: '將知識庫共享給組織，讓組織成員可以存取和使用',
       hintTitle: '共享說明',
       addShare: '共享',
       unshareConfirm: '確定要取消對「{name}」的共享嗎？',
-      tip1: '共享後，空間成員將根據設定的權限存取此知識庫',
+      tip1: '共享後，組織成員將根據設定的權限存取此知識庫',
       tip2: '可編輯權限允許成員修改知識庫內容，唯讀權限僅允許檢索和問答'
     },
     buttons: {
@@ -501,7 +501,7 @@ export default {
     postCreateHint: {
       title: '建立成功',
       footer: '可繼續調整設定，設定共享與資料源，完成後點擊「儲存並關閉」。',
-      followUpDesc: '可在左側設定資料源，或在「共享管理」中發布到空間'
+      followUpDesc: '可在左側設定資料源，或在「共享管理」中發布到組織'
     },
     wikiBrowser: {
       editBtn: '編輯',
@@ -1006,7 +1006,7 @@ export default {
   knowledgeList: {
     create: '新建知識庫',
     subtitle: '管理和組織您的知識庫，支援文件型和問答型知識庫',
-    sharedToOrgs: '已共享給 {count} 個空間',
+    sharedToOrgs: '已共享給 {count} 個組織',
     uninitializedBanner: '部分知識庫尚未初始化，需要先在設定中設定模型資訊才能新增知識文件',
     features: {
       knowledgeGraph: '知識圖譜',
@@ -1017,9 +1017,9 @@ export default {
     detail: {
       title: '共享知識庫',
       sourceType: '來源方式',
-      sourceTypeKbShare: '知識庫直接共享到本空間',
+      sourceTypeKbShare: '知識庫直接共享到本組織',
       sourceTypeAgent: '智慧代理可存取（透過共享智慧代理可見）',
-      sourceOrg: '來源空間',
+      sourceOrg: '來源組織',
       sourceFromAgent: '智慧代理',
       agentKbStrategy: '智慧代理知識庫策略',
       agentKbStrategyAll: '全部知識庫',
@@ -1038,8 +1038,8 @@ export default {
     sections: {
       pinned: '置頂',
       mine: '我建立的',
-      tenantOthers: '本空間 · 其他成員',
-      tenantReadonly: '本空間 · 僅查看',
+      tenantOthers: '本組織 · 其他成員',
+      tenantReadonly: '本組織 · 僅查看',
       sharedByMe: '我共享的',
       sharedEditable: '共享給我 · 可編輯',
       sharedReadonly: '共享給我 · 僅查看'
@@ -1064,7 +1064,7 @@ export default {
       title: '暫無知識庫',
       description: '點擊左側快捷操作"新建知識庫"按鈕建立第一個知識庫',
       sharedTitle: '暫無共享知識庫',
-      sharedDescription: '您可以加入共享空間或請求他人共享知識庫給您',
+      sharedDescription: '您可以加入共享組織或請求他人共享知識庫給您',
       favoritesTitle: '暫無收藏',
       favoritesDescription: '在知識庫卡片右上角點擊星標即可收藏',
       recentsTitle: '暫無最近存取',
@@ -1722,7 +1722,7 @@ export default {
       permissionAdmin: '可編輯、管理共享設定',
       permissionEditor: '可編輯文件與標籤',
       permissionViewer: '僅查看與檢索',
-      fromOrg: '來自空間',
+      fromOrg: '來自組織',
       sharedAt: '共享於',
       lastUpdated: '最後更新'
     }

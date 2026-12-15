@@ -435,7 +435,7 @@ func (h *InitializationHandler) UpdateKBConfig(c *gin.Context) {
 			return
 		}
 	} else if kbStorageBindingChanged(kb, req.StorageBackendID, req.StorageProvider) {
-		_ = c.Error(errors.NewForbiddenError("只有知识库所属空间可以修改存储配置"))
+		_ = c.Error(errors.NewForbiddenError("只有知识库所属组织可以修改存储配置"))
 		return
 	}
 
@@ -722,7 +722,7 @@ func (h *InitializationHandler) getKnowledgeBaseForInitialization(ctx context.Co
 	// without this check it could repoint the owner's models at its own
 	// endpoint and key.
 	if kb.TenantID != types.CallerFromContext(ctx).TenantID {
-		return nil, errors.NewForbiddenError("只有知识库所属空间可以初始化知识库")
+		return nil, errors.NewForbiddenError("只有知识库所属组织可以初始化知识库")
 	}
 	return kb, nil
 }
@@ -931,7 +931,7 @@ func (h *InitializationHandler) processInitializationModels(
 
 		if existingModel != nil {
 			if !h.canUpdateTenantModels(ctx) {
-				return nil, errors.NewForbiddenError("修改已有模型配置需要空间管理员权限")
+				return nil, errors.NewForbiddenError("修改已有模型配置需要组织管理员权限")
 			}
 			existingModel.Name = model.Name
 			existingModel.Source = model.Source
@@ -2018,7 +2018,7 @@ func (h *InitializationHandler) CheckRemoteModel(c *gin.Context) {
 	appID, appSecret, ok := h.resolveTenantDomusCloudCreds(ctx)
 	if !ok {
 		logger.Error(ctx, "Tenant info not found")
-		c.Error(errors.NewBadRequestError("空间信息未找到"))
+		c.Error(errors.NewBadRequestError("组织信息未找到"))
 		return
 	}
 
@@ -2092,7 +2092,7 @@ func (h *InitializationHandler) TestEmbeddingModel(c *gin.Context) {
 	appID, appSecret, ok := h.resolveTenantDomusCloudCreds(ctx)
 	if !ok {
 		logger.Error(ctx, "Tenant info not found")
-		c.Error(errors.NewBadRequestError("空间信息未找到"))
+		c.Error(errors.NewBadRequestError("组织信息未找到"))
 		return
 	}
 
@@ -2272,7 +2272,7 @@ func (h *InitializationHandler) CheckRerankModel(c *gin.Context) {
 	appID, appSecret, ok := h.resolveTenantDomusCloudCreds(ctx)
 	if !ok {
 		logger.Error(ctx, "Tenant info not found")
-		c.Error(errors.NewBadRequestError("空间信息未找到"))
+		c.Error(errors.NewBadRequestError("组织信息未找到"))
 		return
 	}
 

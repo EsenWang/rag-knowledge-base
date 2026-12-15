@@ -282,10 +282,10 @@ builtin_agents:
         description: "Answers how Domus works and manages your workspace: document parsing, knowledge base activity, Wiki health and repairs"
       zh-CN:
         name: "Domus 助手"
-        description: "解答 Domus 用法，查看和管理你的空间：文档解析、知识库动态、Wiki 健康与修订"
+        description: "解答 Domus 用法，查看和管理你的组织：文档解析、知识库动态、Wiki 健康与修订"
       zh-TW:
         name: "Domus 助手"
-        description: "解答 Domus 用法，檢視和管理你的空間：文件解析、知識庫動態、Wiki 健康與修訂"
+        description: "解答 Domus 用法，檢視和管理你的組織：文件解析、知識庫動態、Wiki 健康與修訂"
       ja-JP:
         name: "Domus アシスタント"
         description: "Domus の使い方に答え、ワークスペースを確認・管理：ドキュメント解析、ナレッジベースの履歴、Wiki の健全性と修正"

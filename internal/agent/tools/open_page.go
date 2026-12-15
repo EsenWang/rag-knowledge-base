@@ -59,7 +59,7 @@ var SettingsSections = map[string]openPageSection{
 	"assistant":         {"助手", "Assistant"},
 	"mymemory":          {"我的记忆", "My memory"},
 	"envvars":           {"沙箱密钥", "Sandbox secrets"},
-	"tenant":            {"空间信息", "Workspace Info"},
+	"tenant":            {"组织信息", "Workspace Info"},
 	"members":           {"成员管理", "Members"},
 	"chathistory":       {"消息管理", "Message Management"},
 	"memory":            {"长期记忆", "Long-term memory"},
@@ -85,7 +85,7 @@ var SettingsSections = map[string]openPageSection{
 var SystemSettingsPanels = map[string]openPageSection{
 	"access":   {"注册与访问", "Registration and access"},
 	"users":    {"用户管理", "User management"},
-	"tenant":   {"空间默认值", "Workspace defaults"},
+	"tenant":   {"组织默认值", "Workspace defaults"},
 	"runtime":  {"运行与并发", "Runtime and concurrency"},
 	"security": {"网络安全", "Network security"},
 }
@@ -675,7 +675,7 @@ func (t *OpenPageTool) resolve(ctx context.Context, in openPageInput) (*OpenPage
 	case openPageKnowledgeBases:
 		link.Label = pick("知识库", "Knowledge bases")
 	case openPageOrganizations:
-		link.Label = pick("共享空间", "Shared spaces")
+		link.Label = pick("共享组织", "Shared spaces")
 
 	}
 	return link, nil

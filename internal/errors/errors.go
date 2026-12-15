@@ -198,7 +198,7 @@ func NewValidationError(message string) *AppError {
 func NewTenantNotFoundError() *AppError {
 	return &AppError{
 		Code:     ErrTenantNotFound,
-		Message:  "空间不存在",
+		Message:  "组织不存在",
 		HTTPCode: http.StatusNotFound,
 	}
 }
@@ -207,7 +207,7 @@ func NewTenantNotFoundError() *AppError {
 func NewTenantAlreadyExistsError() *AppError {
 	return &AppError{
 		Code:     ErrTenantAlreadyExists,
-		Message:  "空间已存在",
+		Message:  "组织已存在",
 		HTTPCode: http.StatusConflict,
 	}
 }
@@ -216,7 +216,7 @@ func NewTenantAlreadyExistsError() *AppError {
 func NewTenantInactiveError() *AppError {
 	return &AppError{
 		Code:     ErrTenantInactive,
-		Message:  "空间已停用",
+		Message:  "组织已停用",
 		HTTPCode: http.StatusForbidden,
 	}
 }

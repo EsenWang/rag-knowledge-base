@@ -774,7 +774,7 @@ func (s *knowledgeBaseService) updateStorageBackend(
 		return false, nil
 	}
 	if types.CallerFromContext(ctx).TenantID != kb.TenantID {
-		return false, apperrors.NewForbiddenError("只有知识库所属空间可以修改存储配置")
+		return false, apperrors.NewForbiddenError("只有知识库所属组织可以修改存储配置")
 	}
 	total, err := s.kgRepo.CountKnowledgeByKnowledgeBaseID(ctx, kb.TenantID, kb.ID)
 	if err != nil {

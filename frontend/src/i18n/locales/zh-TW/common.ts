@@ -27,7 +27,7 @@ export default {
   toolbox: {
     title: '工具箱',
     description: '管理智慧代理可用的技能、外部工具和瀏覽器連結。',
-    unavailable: '當前空間暫無可用的工具。'
+    unavailable: '當前組織暫無可用的工具。'
   },
   resourceSort: {
     title: '排序',
@@ -95,7 +95,7 @@ export default {
       newChat: '新建對話',
       knowledgeBases: '打開知識庫',
       agents: '打開智慧代理',
-      organizations: '打開共享空間',
+      organizations: '打開共享組織',
       settings: '打開設定',
       productTour: '新手引導',
       assistant: '開啟 {name}'
@@ -164,7 +164,7 @@ export default {
     multimodalParsing: '多模態文件解析',
     hybridSearchEngine: '混合檢索 + 知識圖譜',
     ragQandA: 'ReAct 智慧代理問答',
-    independentTenant: '獨立空間',
+    independentTenant: '獨立組織',
     fullApiAccess: '完整 API 存取',
     knowledgeBaseManagement: '知識庫管理',
     carousel: {
@@ -261,13 +261,13 @@ export default {
       testFailed: '測試失敗'
     },
     tenant: {
-      listFailed: '獲取空間清單失敗',
-      searchFailed: '搜尋空間失敗',
+      listFailed: '獲取組織清單失敗',
+      searchFailed: '搜尋組織失敗',
       getApiPrincipalConfigFailed: '獲取 API 使用者身份設定失敗',
       updateApiPrincipalConfigFailed: '更新 API 使用者身份設定失敗',
       createApiPrincipalTestTokenFailed: '生成 API 測試 Token 失敗',
-      updateFailed: '更新空間資訊失敗',
-      deleteFailed: '刪除空間失敗'
+      updateFailed: '更新組織資訊失敗',
+      deleteFailed: '刪除組織失敗'
     },
     model: {
       createFailed: '建立模型失敗',
@@ -279,7 +279,7 @@ export default {
       loginFailed: '登入失敗',
       registerFailed: '註冊失敗',
       getUserFailed: '獲取使用者資訊失敗',
-      getTenantFailed: '獲取空間資訊失敗',
+      getTenantFailed: '獲取組織資訊失敗',
       updatePreferencesFailed: '更新個性化設定失敗',
       refreshTokenFailed: '重新整理Token失敗',
       logoutFailed: '登出失敗',
@@ -358,18 +358,18 @@ export default {
   resourceOrigin: {
     mine: '我建立',
     mineTooltip: '由當前使用者建立',
-    tenant: '本空間',
-    tenantTooltip: '本空間其他成員建立',
+    tenant: '本組織',
+    tenantTooltip: '本組織其他成員建立',
     tenantTooltipWithCreator: '由 {creator} 建立',
-    space: '共享空間',
-    spaceTooltip: '來自共享空間「{space}」',
-    spaceTooltipWithTenant: '來自共享空間「{space}」· 源空間 {tenant}',
+    space: '共享組織',
+    spaceTooltip: '來自共享組織「{space}」',
+    spaceTooltipWithTenant: '來自共享組織「{space}」· 源組織 {tenant}',
     shared: '外部共享',
-    sharedTooltip: '透過共享空間從其他空間存取'
+    sharedTooltip: '透過共享組織從其他組織存取'
   },
   listSpaceSidebar: {
     all: '全部',
-    workspace: '本空間',
+    workspace: '本組織',
     spaces: '共享給我',
     favorites: '收藏',
     recents: '最近'
@@ -511,7 +511,7 @@ export default {
         },
         storage: {
           title: '存儲引擎（可選）',
-          desc: '原始檔案存放位置（本地或物件存儲）。預設跟隨空間設定即可。'
+          desc: '原始檔案存放位置（本地或物件存儲）。預設跟隨組織設定即可。'
         },
         chunking: {
           title: '切塊策略（可選）',
@@ -641,7 +641,7 @@ export default {
     agents: '智慧代理',
     automations: '自動化',
     artifacts: '產物',
-    organizations: '共享空間',
+    organizations: '共享組織',
     newChat: '新對話',
     settings: '系統設定',
     logout: '登出',
