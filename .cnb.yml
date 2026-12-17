@@ -1,0 +1,12 @@
+domus-oidc:
+  push: &build-images
+    - name: publish-domus-amd64
+      runner:
+        tags: cnb:arch:amd64
+        cpus: 8
+      services:
+        - docker
+      stages:
+        - name: Build and publish Domus images
+          script: bash scripts/build-cnb-images.sh
+  web_trigger_build: *build-images
