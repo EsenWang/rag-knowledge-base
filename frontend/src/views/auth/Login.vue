@@ -232,8 +232,8 @@ import { newPasswordRules } from '@/utils/passwordPolicy'
 import {
   login,
   register,
-  getOIDCAuthorizationURL,
   getOIDCConfig,
+  exchangeSSOTicket,
   autoSetup,
   getAuthConfig,
   userInfoFromApi,
@@ -290,10 +290,7 @@ const languageOptions = [
 
 const currentLanguage = computed(() => locale.value)
 const oidcLoginText = computed(() => {
-  if (oidcProviderName.value) {
-    return t('auth.oidcLoginWithProvider', { provider: oidcProviderName.value })
-  }
-  return t('auth.oidcLogin')
+  return oidcProviderName.value ? `统一账号登录（${oidcProviderName.value}）` : '统一账号登录'
 })
 const currentLangOption = computed(() => languageOptions.find(l => l.value === currentLanguage.value))
 
@@ -452,8 +449,6 @@ const persistLoginResponse = async (response: any, skipRedirect = false) => {
   router.replace(authStore.hasValidTenant ? '/platform/knowledge-bases' : '/onboarding/workspace')
 }
 
-const getBackendOIDCRedirectURI = () => `${window.location.origin}${getApiBaseUrl()}/api/v1/auth/oidc/callback`
-
 const loadOIDCConfig = async () => {
   try {
     const response = await getOIDCConfig()
@@ -480,15 +475,7 @@ const loadAuthConfig = async () => {
 const handleOIDCLogin = async () => {
   try {
     oidcLoading.value = true
-    const response = await getOIDCAuthorizationURL(getBackendOIDCRedirectURI())
-    const authorizationURL = response.authorization_url
-
-    if (!response.success || !authorizationURL) {
-      MessagePlugin.error(response.message || t('auth.oidcLoginFailed'))
-      return
-    }
-
-    // 跳转 IdP 会丢失 URL 中的 token，暂存到 sessionStorage，回调后由 App.vue 兑换。
+    const authorizationURL = `${getApiBaseUrl()}/api/v1/auth/sso/login`
     if (inviteToken.value) {
       sessionStorage.setItem('domus_pending_invite_token', inviteToken.value)
     }
@@ -499,6 +486,7 @@ const handleOIDCLogin = async () => {
   } finally {
     oidcLoading.value = false
   }
+
 }
 
 // 用 token 加入空间并进入应用。会话此时已有效，故即便 token 失效也照常进入（避免困在登录页）。
@@ -614,6 +602,17 @@ const handleRegister = async () => {
 
 // Check if already logged in; for lite edition, attempt transparent auto-setup
 onMounted(async () => {
+  const ssoTicket = String(route.query.sso_ticket || '').trim()
+  if (ssoTicket) {
+    const response = await exchangeSSOTicket(ssoTicket)
+    if (response.success && response.token) {
+      await persistLoginResponse(response)
+      return
+    }
+    MessagePlugin.error(response.message || '统一登录失败，请重试')
+    await router.replace('/login')
+    return
+  }
   // Share-link landing: ?token=xxx switches the form into invite-
   // register mode before any other auto-flow (logged-in redirect /
   // auto-setup / OIDC) gets a chance to redirect. Resolution failure

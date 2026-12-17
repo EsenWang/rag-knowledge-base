@@ -157,7 +157,8 @@ type AuthToken struct {
 	// Creation time of the token
 	CreatedAt time.Time `json:"created_at"`
 	// Last updated time of the token
-	UpdatedAt time.Time `json:"updated_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+	SSOSessionID *string   `json:"-" gorm:"column:sso_session_id;index"`
 
 	// Association relationship
 	User *User `json:"user,omitempty" gorm:"foreignKey:UserID"`

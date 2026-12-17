@@ -91,8 +91,9 @@ var sensitiveQueryFields = map[string]struct{}{
 	// browser cannot set Authorization on an upgrade, so it travels in the
 	// query string; anyone holding it for its 2-minute TTL can open a shell
 	// in the session's sandbox, which is why it must never reach a log line.
-	"ticket": {},
-	"token":  {},
+	"ticket":     {},
+	"token":      {},
+	"sso_ticket": {},
 }
 
 // sanitizeQuery prevents OAuth authorization codes, CSRF/attempt state, and
@@ -156,6 +157,17 @@ func readRequestBody(c *gin.Context) string {
 		bodyStr += bodyTruncatedMarker
 	}
 
+	if strings.Contains(contentType, "application/x-www-form-urlencoded") {
+		if values, parseErr := url.ParseQuery(bodyStr); parseErr == nil {
+			for key := range values {
+				switch strings.ToLower(key) {
+				case "logout_token", "sso_ticket", "code", "state", "token", "ticket":
+					values[key] = []string{"***"}
+				}
+			}
+			return values.Encode()
+		}
+	}
 	return sanitizeBody(bodyStr)
 }
 

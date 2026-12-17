@@ -255,6 +255,12 @@ func (s *userService) Login(ctx context.Context, req *types.LoginRequest) (*type
 			Message: "Account is disabled",
 		}, nil
 	}
+	if user.Preferences.OidcOnlyLogin != nil && *user.Preferences.OidcOnlyLogin {
+		return &types.LoginResponse{
+			Success: false,
+			Message: "Use unified login for this account",
+		}, nil
+	}
 
 	// Verify password
 	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password))
@@ -1562,6 +1568,13 @@ func (s *userService) Logout(ctx context.Context, tokenString string) error {
 	userID, err := userIDFromSignedToken(tokenString)
 	if err != nil {
 		return err
+	}
+	if token, lookupErr := s.tokenRepo.GetTokenByValue(ctx, tokenString); lookupErr == nil && token != nil && token.SSOSessionID != nil && strings.TrimSpace(*token.SSOSessionID) != "" {
+		if scoped, ok := s.tokenRepo.(interface {
+			RevokeTokensBySessionID(context.Context, string) error
+		}); ok {
+			return scoped.RevokeTokensBySessionID(ctx, *token.SSOSessionID)
+		}
 	}
 	return s.tokenRepo.RevokeTokensByUserID(ctx, userID)
 }

@@ -460,3 +460,7 @@ func (r *authTokenRepository) DeleteExpiredTokens(ctx context.Context) error {
 func (r *authTokenRepository) RevokeTokensByUserID(ctx context.Context, userID string) error {
 	return r.db.WithContext(ctx).Model(&types.AuthToken{}).Where("user_id = ?", userID).Update("is_revoked", true).Error
 }
+
+func (r *authTokenRepository) RevokeTokensBySessionID(ctx context.Context, sessionID string) error {
+	return r.db.WithContext(ctx).Model(&types.AuthToken{}).Where("sso_session_id = ?", sessionID).Update("is_revoked", true).Error
+}

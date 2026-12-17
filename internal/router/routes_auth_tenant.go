@@ -7,6 +7,7 @@ import (
 
 	"github.com/EsenWang/rag-knowledge-base/internal/handler"
 	"github.com/EsenWang/rag-knowledge-base/internal/middleware"
+	"github.com/EsenWang/rag-knowledge-base/internal/sso"
 	"github.com/EsenWang/rag-knowledge-base/internal/types"
 )
 
@@ -153,6 +154,16 @@ func RegisterTenantRoutes(
 			}
 		}
 	}
+}
+
+func RegisterSSORoutes(r *gin.Engine, h *sso.Handler) {
+	if h == nil {
+		return
+	}
+	r.GET("/api/v1/auth/sso/login", h.Login)
+	r.GET("/api/v1/auth/sso/callback", h.Callback)
+	r.POST("/api/v1/auth/sso/exchange", h.Exchange)
+	r.POST("/api/v1/auth/sso/backchannel-logout", h.BackchannelLogout)
 }
 
 // RegisterMyInvitationRoutes wires the per-user invitation inbox under

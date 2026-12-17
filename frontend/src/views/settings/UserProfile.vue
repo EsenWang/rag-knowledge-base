@@ -78,7 +78,14 @@
         </div>
         <div class="setting-control">
           <template v-if="oidcOnlyLogin">
-            <span class="info-value info-value--muted">—</span>
+            <t-button
+              v-if="ssoPasswordUrl"
+              theme="default"
+              variant="text"
+              size="small"
+              @click="openSSOPassword"
+            >统一账号改密</t-button>
+            <span v-else class="info-value info-value--muted">统一账号管理</span>
           </template>
           <template v-else>
             <span class="info-value password-mask" aria-hidden="true">••••••••</span>
@@ -193,6 +200,7 @@ const userInfo = ref<UserInfo | null>(null)
 const complexPasswordEnabled = ref(false)
 const loading = ref(true)
 const error = ref('')
+const ssoPasswordUrl = ref('')
 
 const passwordPopupVisible = ref(false)
 const passwordFormRef = ref<FormInstanceFunctions | null>(null)
@@ -207,6 +215,7 @@ const loadPasswordPolicy = async () => {
   try {
     const resp = await getAuthConfig()
     complexPasswordEnabled.value = !!resp.complex_password_enabled
+    ssoPasswordUrl.value = resp.sso_password_url || ''
   } catch {
     complexPasswordEnabled.value = false
   }
@@ -254,6 +263,8 @@ const loadInfo = async () => {
     const resp = await getCurrentUser()
     if ((resp as any).success && resp.data) {
       userInfo.value = resp.data.user
+      const authConfig = await getAuthConfig()
+      ssoPasswordUrl.value = authConfig.sso_password_url || ''
     } else {
       error.value = resp.message || t('tenant.messages.fetchFailed')
     }
@@ -292,6 +303,10 @@ const closePasswordPopup = () => {
   if (passwordSubmitting.value) return
   passwordPopupVisible.value = false
   resetPasswordForm()
+}
+
+const openSSOPassword = () => {
+  if (ssoPasswordUrl.value) window.location.assign(ssoPasswordUrl.value)
 }
 
 const submitPasswordChange = async () => {

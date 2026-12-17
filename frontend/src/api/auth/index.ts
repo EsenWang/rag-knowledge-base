@@ -257,6 +257,15 @@ export async function getOIDCConfig(): Promise<OIDCConfigResponse> {
   }
 }
 
+export async function exchangeSSOTicket(ticket: string): Promise<LoginResponse> {
+  try {
+    const response = await post('/api/v1/auth/sso/exchange', { ticket })
+    return response as unknown as LoginResponse
+  } catch (error: any) {
+    return { success: false, message: error.message || t('error.auth.loginFailed') }
+  }
+}
+
 /**
  * 获取认证配置（仅返回前端渲染需要的公开字段，例如注册模式）。
  *
@@ -271,6 +280,8 @@ export interface AuthConfigResponse {
   success: boolean
   registration_mode: 'self_serve' | 'invite_register' | 'invite_only' | string
   complex_password_enabled: boolean
+  sso_enabled?: boolean
+  sso_password_url?: string
 }
 
 export async function getAuthConfig(): Promise<AuthConfigResponse> {

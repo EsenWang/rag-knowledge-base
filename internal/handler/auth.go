@@ -9,6 +9,7 @@ import (
 	stderrors "errors"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -865,6 +866,8 @@ func (h *AuthHandler) GetAuthConfig(c *gin.Context) {
 		"success":                  true,
 		"registration_mode":        mode,
 		"complex_password_enabled": complexPasswordEnabled,
+		"sso_enabled":              h.configInfo != nil && h.configInfo.OIDCAuth != nil && h.configInfo.OIDCAuth.Enable,
+		"sso_password_url":         strings.TrimRight(strings.TrimSpace(os.Getenv("DOMUS_PORTAL_BASE_URL")), "/") + "/account/password?return_to=ekb",
 	})
 }
 

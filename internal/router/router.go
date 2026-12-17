@@ -20,6 +20,7 @@ import (
 	"github.com/EsenWang/rag-knowledge-base/internal/handler/session"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
 	"github.com/EsenWang/rag-knowledge-base/internal/middleware"
+	"github.com/EsenWang/rag-knowledge-base/internal/sso"
 	"github.com/EsenWang/rag-knowledge-base/internal/tracing/langfuse"
 	"github.com/EsenWang/rag-knowledge-base/internal/types/interfaces"
 
@@ -65,6 +66,7 @@ type RouterParams struct {
 	CredentialVaultHandler       *handler.CredentialVaultHandler
 	EvaluationHandler            *handler.EvaluationHandler
 	AuthHandler                  *handler.AuthHandler
+	SSOHandler                   *sso.Handler
 	InitializationHandler        *handler.InitializationHandler
 	SystemHandler                *handler.SystemHandler
 	MCPServiceHandler            *handler.MCPServiceHandler
@@ -204,6 +206,7 @@ func NewRouter(params RouterParams) *gin.Engine {
 	r.POST("/api/v1/local-browser/extension/authorize", params.SessionHandler.BrowserSkillAuthorize)
 	r.POST("/api/v1/local-browser/internal", params.SessionHandler.BrowserSkillInternal)
 
+	RegisterSSORoutes(r, params.SSOHandler)
 	// 认证中间件
 	r.Use(middleware.Auth(params.TenantService, params.UserService, params.TenantMemberService, params.TenantAPIKeyService, params.Config))
 
