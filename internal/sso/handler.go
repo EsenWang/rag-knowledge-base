@@ -17,6 +17,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type Handler struct{ svc *Service }
@@ -113,6 +114,12 @@ func (h *Handler) Callback(c *gin.Context) {
 		return
 	}
 	logger.Infof(c.Request.Context(), "[SSO] callback stage=identity_claims_accepted callback_no=%d state_hash=%s", callbackNo, hashString(state))
+	encrypted, e := encryptLogoutCredential(cl.rawIDToken)
+	if e != nil {
+		logger.Warnf(c.Request.Context(), "[SSO] callback failed stage=logout_credential_encrypt")
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "sso_logout_credential_failed"})
+		return
+	}
 	result, e := h.provision(c, cl)
 	h.consumeFlow(c, state)
 	if e != nil {
@@ -129,7 +136,7 @@ func (h *Handler) Callback(c *gin.Context) {
 	}
 	sessionID := uuid.New().String()
 	until := time.Now().Add(ticketTTL)
-	sr := sessionRow{ID: sessionID, Issuer: h.svc.issuer(), ClientID: h.svc.clientID(), SID: cl.SID, Subject: cl.Subject, UserID: result.User.ID, TicketHash: hashString(ticket), TicketUntil: until}
+	sr := sessionRow{IDTokenEncrypted: encrypted, ID: sessionID, Issuer: h.svc.issuer(), ClientID: h.svc.clientID(), SID: cl.SID, Subject: cl.Subject, UserID: result.User.ID, TicketHash: hashString(ticket), TicketUntil: until}
 	if e = h.svc.db.WithContext(c.Request.Context()).Create(&sr).Error; e != nil {
 		logger.Warnf(c.Request.Context(), "[SSO] callback failed stage=session_create callback_no=%d state_hash=%s error=%q", callbackNo, hashString(state), e)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "sso_session_failed"})
@@ -162,8 +169,8 @@ func (h *Handler) Exchange(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid_ticket"})
 		return
 	}
-	if e := h.svc.db.WithContext(c.Request.Context()).Model(&sr).Updates(map[string]interface{}{"ticket_hash": nil, "ticket_until": time.Now(), "revoked": true}).Error; e != nil {
-		logger.Warnf(c.Request.Context(), "[SSO] ticket exchange failed stage=ticket_claim error=%q", e)
+	if claimed := h.svc.db.WithContext(c.Request.Context()).Model(&sessionRow{}).Where("id = ? AND ticket_hash = ? AND ticket_until > ? AND revoked = ?", sr.ID, hashString(ticket), time.Now(), false).Updates(map[string]interface{}{"ticket_hash": nil, "ticket_until": time.Now()}); claimed.Error != nil || claimed.RowsAffected != 1 {
+		logger.Warnf(c.Request.Context(), "[SSO] ticket exchange failed stage=ticket_claim error=%v", claimed.Error)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "sso_ticket_failed"})
 		return
 	}
@@ -243,18 +250,8 @@ func (h *Handler) BackchannelLogout(c *gin.Context) {
 		return
 	}
 	tx := h.svc.db.WithContext(c.Request.Context()).Begin()
-	if e = tx.Create(&logoutRow{Issuer: h.svc.issuer(), ClientID: h.svc.clientID(), JTI: jti, SID: sid, ProcessedAt: time.Now()}).Error; e != nil {
-		tx.Rollback()
-		if strings.Contains(strings.ToLower(e.Error()), "unique") {
-			c.Header("Cache-Control", "no-store")
-			c.Status(http.StatusOK)
-			return
-		}
-		c.Status(http.StatusInternalServerError)
-		return
-	}
 	var sessions []sessionRow
-	if e = tx.Where("issuer = ? AND client_id = ? AND sid = ? AND revoked = ?", h.svc.issuer(), h.svc.clientID(), sid, false).Find(&sessions).Error; e != nil {
+	if e = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("issuer = ? AND client_id = ? AND sid = ?", h.svc.issuer(), h.svc.clientID(), sid).Find(&sessions).Error; e != nil {
 		tx.Rollback()
 		c.Status(http.StatusInternalServerError)
 		return
@@ -268,8 +265,18 @@ func (h *Handler) BackchannelLogout(c *gin.Context) {
 			}
 		}
 	}
+	if e = tx.Create(&logoutRow{Issuer: h.svc.issuer(), ClientID: h.svc.clientID(), JTI: jti, SID: sid, ProcessedAt: time.Now()}).Error; e != nil {
+		tx.Rollback()
+		if strings.Contains(strings.ToLower(e.Error()), "unique") {
+			c.Header("Cache-Control", "no-store")
+			c.Status(http.StatusOK)
+			return
+		}
+		c.Status(http.StatusInternalServerError)
+		return
+	}
 	for _, row := range sessions {
-		if e = tx.Model(&sessionRow{}).Where("id = ?", row.ID).Update("revoked", true).Error; e != nil {
+		if e = tx.Model(&sessionRow{}).Where("id = ?", row.ID).Updates(map[string]interface{}{"revoked": true, "ticket_hash": nil, "id_token_encrypted": ""}).Error; e != nil {
 			tx.Rollback()
 			c.Status(http.StatusInternalServerError)
 			return
@@ -312,6 +319,18 @@ func (h *Handler) provision(c *gin.Context, cl *claims) (*Result, error) {
 		if e != nil || u == nil || !u.IsActive {
 			return nil, errors.New("bound account unavailable")
 		}
+		if strings.HasPrefix(u.Username, "sso-") && strings.TrimSpace(cl.effectiveUsername()) != "" {
+			desired := localUsername(cl.effectiveUsername(), q)
+			if desired != u.Username {
+				if existing, lookupErr := h.svc.users.GetUserByUsername(ctx, desired); lookupErr == nil && existing != nil && existing.ID != u.ID {
+					return nil, errors.New("identity collision")
+				}
+				u.Username = desired
+				if e = h.svc.users.UpdateUser(ctx, u); e != nil {
+					return nil, e
+				}
+			}
+		}
 		a, r, e := h.svc.users.GenerateTokens(ctx, u)
 		if e != nil {
 			return nil, e
@@ -325,7 +344,12 @@ func (h *Handler) provision(c *gin.Context, cl *claims) (*Result, error) {
 	if u, _ := h.svc.users.GetUserByEmail(ctx, email); u != nil {
 		return nil, errors.New("identity collision")
 	}
-	username := "sso-" + sanitize(q)
+	username := localUsername(cl.effectiveUsername(), q)
+	if u, _ := h.svc.users.GetUserByUsername(ctx, username); u != nil {
+		if username != "sso-"+sanitize(q) {
+			username = username + "-" + sanitize(q)
+		}
+	}
 	if u, _ := h.svc.users.GetUserByUsername(ctx, username); u != nil {
 		return nil, errors.New("identity collision")
 	}
@@ -373,6 +397,13 @@ func sanitize(v string) string {
 	}
 	return x
 }
+
+func localUsername(username, userID string) string {
+	if strings.TrimSpace(username) != "" {
+		return sanitize(username)
+	}
+	return "sso-" + sanitize(userID)
+}
 func randomPassword() string {
 	b := make([]byte, 32)
 	_, _ = rand.Read(b)
@@ -383,5 +414,14 @@ func randomPassword() string {
 	return p
 }
 func (h *Handler) attachTokens(c *gin.Context, a, r, session string) error {
-	return h.svc.db.WithContext(c.Request.Context()).Model(&types.AuthToken{}).Where("token IN ?", []string{a, r}).Update("sso_session_id", session).Error
+	return h.svc.db.WithContext(c.Request.Context()).Transaction(func(tx *gorm.DB) error {
+		var row sessionRow
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", session).First(&row).Error; err != nil {
+			return err
+		}
+		if row.Revoked {
+			return errors.New("SSO session revoked during login")
+		}
+		return tx.Model(&types.AuthToken{}).Where("token IN ?", []string{a, r}).Update("sso_session_id", session).Error
+	})
 }

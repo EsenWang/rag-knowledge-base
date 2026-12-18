@@ -1167,6 +1167,7 @@ func (s *userService) generateTokensForTenant(
 ) (accessToken, refreshToken string, err error) {
 	// Generate access token (expires in 24 hours)
 	accessClaims := jwt.MapClaims{
+		"jti":       uuid.New().String(),
 		"user_id":   user.ID,
 		"email":     user.Email,
 		"tenant_id": activeTenantID,
@@ -1183,6 +1184,7 @@ func (s *userService) generateTokensForTenant(
 
 	// Generate refresh token (expires in 7 days)
 	refreshClaims := jwt.MapClaims{
+		"jti":     uuid.New().String(),
 		"user_id": user.ID,
 		"exp":     time.Now().Add(7 * 24 * time.Hour).Unix(),
 		"iat":     time.Now().Unix(),
@@ -1214,6 +1216,11 @@ func (s *userService) generateTokensForTenant(
 		ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
+	}
+
+	if sessionID := types.SSOSessionFromContext(ctx); sessionID != "" {
+		accessTokenRecord.SSOSessionID = &sessionID
+		refreshTokenRecord.SSOSessionID = &sessionID
 	}
 
 	// Persist before returning the pair: a signed token the database has no row
@@ -1552,6 +1559,9 @@ func (s *userService) RefreshToken(
 		return "", "", err
 	}
 
+	if tokenRecord.SSOSessionID != nil {
+		ctx = types.WithSSOSession(ctx, *tokenRecord.SSOSessionID)
+	}
 	// Revoke old refresh token
 	tokenRecord.IsRevoked = true
 	_ = s.tokenRepo.UpdateToken(ctx, tokenRecord)

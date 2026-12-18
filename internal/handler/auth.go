@@ -40,6 +40,7 @@ const (
 // Provides functionality for user registration, login, logout, and token management
 // through the REST API endpoints
 type AuthHandler struct {
+	ssoLogout        func(*gin.Context) bool
 	userService      interfaces.UserService
 	tenantService    interfaces.TenantService
 	configInfo       *config.Config
@@ -86,6 +87,9 @@ func NewAuthHandler(configInfo *config.Config,
 		invitationSvc:    invitationSvc,
 	}
 }
+
+// SetSSOLogout connects unified logout while retaining native account logout.
+func (h *AuthHandler) SetSSOLogout(fn func(*gin.Context) bool) { h.ssoLogout = fn }
 
 // resolveRegistrationMode returns the currently active registration mode.
 // Priority: DB system_settings > cfg (which already absorbed the legacy
@@ -549,6 +553,9 @@ func urlQueryEscape(value string) string {
 // @Security     Bearer
 // @Router       /auth/logout [post]
 func (h *AuthHandler) Logout(c *gin.Context) {
+	if h.ssoLogout != nil && h.ssoLogout(c) {
+		return
+	}
 	ctx := c.Request.Context()
 
 	logger.Info(ctx, "Start user logout")
@@ -909,6 +916,16 @@ func (h *AuthHandler) SwitchTenant(c *gin.Context) {
 		return
 	}
 
+	if h.ssoLogout != nil {
+		record, lookupErr := h.userService.GetAccessTokenByValue(ctx, strings.TrimPrefix(c.GetHeader("Authorization"), "Bearer "))
+		if lookupErr != nil || record == nil || record.IsRevoked {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "session_unavailable"})
+			return
+		}
+		if record.SSOSessionID != nil {
+			ctx = types.WithSSOSession(ctx, *record.SSOSessionID)
+		}
+	}
 	resp, err := h.userService.SwitchTenant(ctx, user, req.TenantID, req.RefreshToken)
 	if err != nil {
 		logger.Errorf(ctx, "SwitchTenant failed user=%s target=%d: %v", user.ID, req.TenantID, err)

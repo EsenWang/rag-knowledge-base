@@ -22,6 +22,7 @@ func TestOIDCResponseUsesStandardJSONFieldNames(t *testing.T) {
 		"sub":"subject-1",
 		"sid":"session-1",
 		"nonce":"nonce-1",
+		"username":"alice-3861",
 		"identities":{"qunl-api":{"userId":"account-1"}},
 		"custom_data":{"qunlOrigin":"qunl-api","qunlUserId":"account-1"}
 	}`)
@@ -36,6 +37,18 @@ func TestOIDCResponseUsesStandardJSONFieldNames(t *testing.T) {
 	}
 	if got := c.CustomData.effectiveQunlUserID(); got != "account-1" {
 		t.Fatalf("custom data user ID = %q, want account-1", got)
+	}
+	if c.Username != "alice-3861" {
+		t.Fatalf("username = %q, want alice-3861", c.Username)
+	}
+}
+
+func TestLocalUsernameUsesVerifiedUsernameWithFallback(t *testing.T) {
+	if got := localUsername("Alice Wang", "3861"); got != "alice-wang" {
+		t.Fatalf("local username = %q, want alice-wang", got)
+	}
+	if got := localUsername("", "3861"); got != "sso-3861" {
+		t.Fatalf("fallback local username = %q, want sso-3861", got)
 	}
 }
 

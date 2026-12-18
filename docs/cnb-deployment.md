@@ -51,6 +51,8 @@ OIDC_AUTH_ISSUER_URL=<认证中心Issuer>
 OIDC_AUTH_DISCOVERY_URL=<认证中心Discovery地址>
 DOMUS_FRONTEND_BASE_URL=https://kb.example.com
 DOMUS_PORTAL_BASE_URL=<官网地址>
+# 产品内统一退出必填：使用官网 HTTPS 源站地址，不要填写 Issuer 地址
+SYSTEM_AES_KEY=<固定的 32 字节密钥>
 ```
 
 不要把本地调试地址填入服务器配置。认证中心需要登记实际外部地址。

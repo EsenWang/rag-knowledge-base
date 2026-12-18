@@ -58,15 +58,16 @@ type bindingRow struct {
 func (bindingRow) TableName() string { return "sso_bindings" }
 
 type sessionRow struct {
-	ID          string
-	Issuer      string
-	ClientID    string
-	SID         string `gorm:"column:sid"`
-	Subject     string
-	UserID      string
-	TicketHash  string
-	TicketUntil time.Time
-	Revoked     bool
+	ID               string
+	Issuer           string
+	ClientID         string
+	SID              string `gorm:"column:sid"`
+	Subject          string
+	UserID           string
+	IDTokenEncrypted string
+	TicketHash       string
+	TicketUntil      time.Time
+	Revoked          bool
 }
 
 func (sessionRow) TableName() string { return "sso_sessions" }
@@ -137,13 +138,24 @@ func (c customDataClaims) effectiveQunlUserID() string {
 }
 
 type claims struct {
+	rawIDToken string
 	jwt.RegisteredClaims
-	SID        string                   `json:"sid"`
-	Nonce      string                   `json:"nonce"`
-	Name       string                   `json:"name"`
-	Identities map[string]identityClaim `json:"identities"`
-	CustomData customDataClaims         `json:"custom_data"`
+	SID               string                   `json:"sid"`
+	Nonce             string                   `json:"nonce"`
+	Username          string                   `json:"username"`
+	PreferredUsername string                   `json:"preferred_username"`
+	Name              string                   `json:"name"`
+	Identities        map[string]identityClaim `json:"identities"`
+	CustomData        customDataClaims         `json:"custom_data"`
 }
+
+func (c claims) effectiveUsername() string {
+	if strings.TrimSpace(c.Username) != "" {
+		return c.Username
+	}
+	return c.PreferredUsername
+}
+
 type Result struct {
 	User         *types.User
 	Tenant       *types.Tenant
@@ -388,6 +400,7 @@ func (s *Service) exchange(ctx context.Context, d *discovery, code, verifier, re
 		return nil, stageError("identity_claims_validation", errors.New("SSO ID token account IDs do not match"))
 	}
 	logger.Infof(ctx, "[SSO] id token verified request_no=%d subject_hash=%s identity_hash=%s", requestNo, hashString(c.Subject), hashString(identity))
+	c.rawIDToken = tr.IDToken
 	return &c, nil
 }
 func (s *Service) jwk(ctx context.Context, endpoint, kid string) (*ecdsa.PublicKey, error) {

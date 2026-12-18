@@ -405,7 +405,22 @@ func NewAuthTokenRepository(db *gorm.DB) interfaces.AuthTokenRepository {
 
 // CreateToken creates an auth token
 func (r *authTokenRepository) CreateToken(ctx context.Context, token *types.AuthToken) error {
-	return r.db.WithContext(ctx).Create(token).Error
+	if token.SSOSessionID == nil || *token.SSOSessionID == "" {
+		return r.db.WithContext(ctx).Create(token).Error
+	}
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var session struct {
+			ID      string
+			Revoked bool
+		}
+		if err := tx.Table("sso_sessions").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", *token.SSOSessionID).First(&session).Error; err != nil {
+			return err
+		}
+		if session.Revoked {
+			return errors.New("SSO session is revoked")
+		}
+		return tx.Create(token).Error
+	})
 }
 
 // GetTokenByValue gets a token by its value
