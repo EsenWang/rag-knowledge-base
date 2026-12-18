@@ -441,9 +441,12 @@ export async function refreshToken(refreshToken: string): Promise<{ success: boo
 /**
  * 用户登出
  */
-export async function logout(): Promise<{ success: boolean; message?: string }> {
+export async function logout(): Promise<{ success: boolean; message?: string; warning?: boolean }> {
   try {
-    await post('/api/v1/auth/logout', {})
+    const result = await post('/api/v1/auth/logout', {}, { headers: { 'X-Domus-Logout': '1' } })
+    if (result.unified_logout && (!result.unified_logout_confirmed || result.code === 'partial')) {
+      return { success: true, warning: true, message: t(result.code === 'partial' ? 'auth.logoutPartial' : 'auth.logoutUnconfirmed') }
+    }
     return {
       success: true
     }

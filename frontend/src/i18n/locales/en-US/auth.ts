@@ -33,6 +33,8 @@ export default {
   },
   auth: {
     login: 'Login',
+    logoutUnconfirmed: 'Signed out locally. Unified logout is unconfirmed; SSO may sign you in automatically.',
+    logoutPartial: 'Unified session ended. Some product logout notifications have not been delivered.',
     logout: 'Logout',
     oidcLogin: 'Sign in with OIDC',
     oidcLoginWithProvider: 'Sign in with {provider}',

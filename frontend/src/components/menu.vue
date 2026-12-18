@@ -1202,16 +1202,20 @@ const gotopage = async (path: string) => {
     pathPrefix.value = path;
     // 处理退出登录
     if (path === 'logout') {
+        let logoutWarning = '';
         try {
             // 调用后端API注销
-            await logoutApi();
+            const result = await logoutApi();
+            if (!result.success || result.warning) logoutWarning = result.message || t('auth.logoutUnconfirmed');
         } catch (error) {
             // 即使API调用失败，也继续执行本地清理
             console.error('注销API调用失败:', error);
+            logoutWarning = t('auth.logoutUnconfirmed');
         }
         // 清理所有状态和本地存储
         authStore.logout();
-        MessagePlugin.success(t('menu.logoutSuccess'));
+        if (logoutWarning) MessagePlugin.warning(logoutWarning);
+        else MessagePlugin.success(t('menu.logoutSuccess'));
         router.push('/login');
         return;
     } else {

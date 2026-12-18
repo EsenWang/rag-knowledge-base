@@ -693,6 +693,8 @@ export default {
   },
   auth: {
     login: '登入',
+    logoutUnconfirmed: 'Signed out locally. Unified logout is unconfirmed; SSO may sign you in automatically.',
+    logoutPartial: 'Unified session ended. Some product logout notifications have not been delivered.',
     logout: '退出',
     oidcLogin: '使用 OIDC 登入',
     oidcLoginWithProvider: '使用 {provider} 登入',

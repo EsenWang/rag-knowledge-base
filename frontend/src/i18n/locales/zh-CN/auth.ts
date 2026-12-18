@@ -693,6 +693,8 @@ export default {
   },
   auth: {
     login: '登录',
+    logoutUnconfirmed: '本地已退出，统一退出未确认；再次统一登录可能自动进入。',
+    logoutPartial: '统一会话已退出，部分产品退出通知尚未送达。',
     logout: '退出',
     oidcLogin: '使用 OIDC 登录',
     oidcLoginWithProvider: '使用 {provider} 登录',

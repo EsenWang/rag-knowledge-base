@@ -693,6 +693,8 @@ export default {
   },
   auth: {
     login: 'Вход',
+    logoutUnconfirmed: 'Signed out locally. Unified logout is unconfirmed; SSO may sign you in automatically.',
+    logoutPartial: 'Unified session ended. Some product logout notifications have not been delivered.',
     logout: 'Выход',
     oidcLogin: 'Войти через OIDC',
     oidcLoginWithProvider: 'Войти через {provider}',

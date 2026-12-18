@@ -693,6 +693,8 @@ export default {
   },
   auth: {
     login: '로그인',
+    logoutUnconfirmed: 'Signed out locally. Unified logout is unconfirmed; SSO may sign you in automatically.',
+    logoutPartial: 'Unified session ended. Some product logout notifications have not been delivered.',
     logout: '로그아웃',
     oidcLogin: 'OIDC로 로그인',
     oidcLoginWithProvider: '{provider}(으)로 로그인',

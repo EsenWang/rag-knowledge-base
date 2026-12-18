@@ -495,18 +495,22 @@ const reopenGuide = () => {
 const handleLogout = async () => {
   menuVisible.value = false
 
+  let logoutWarning = ''
   try {
     // 调用后端API注销
-    await logoutApi()
+    const result = await logoutApi()
+    if (!result.success || result.warning) logoutWarning = result.message || t('auth.logoutUnconfirmed')
   } catch (error) {
     // 即使API调用失败，也继续执行本地清理
     console.error('注销API调用失败:', error)
+    logoutWarning = t('auth.logoutUnconfirmed')
   }
 
   // 清理所有状态和本地存储
   authStore.logout()
 
-  MessagePlugin.success(t('auth.logout'))
+  if (logoutWarning) MessagePlugin.warning(logoutWarning)
+  else MessagePlugin.success(t('auth.logout'))
 
   // 跳转到登录页
   router.push('/login')
