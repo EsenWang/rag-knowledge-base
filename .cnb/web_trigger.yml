@@ -1,6 +1,0 @@
-branch:
-  - reg: ^domus-oidc$
-    buttons:
-      - name: 构建 x86 镜像
-        description: 构建并发布 Domus linux/amd64 前端、后端和文档解析镜像
-        event: web_trigger_build

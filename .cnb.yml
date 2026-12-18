@@ -1,12 +1,84 @@
+# Domus 企业知识库与问数平台 —— CNB 云原生构建配置
+#
+# 触发：监听 domus-oidc 分支的 push，按改动路径（ifModify）决定构建哪个镜像。
+#   - 只改 frontend/**                 → 只打 domus-ui
+#   - 只改后端 Go 相关路径              → 只打 domus-app
+#   - 只改 docreader/**、packages/**    → 只打 domus-docreader
+#   - 一次改动命中多个模块             → 对应多个流水线各自构建
+#   - 只改 README 等不相关的文件       → 不触发任何构建
+#
+# 说明：
+# 1. 仓库默认分支是 domus-oidc，用 ifModify 时请勿用「新建分支 push」验证（新建分支无对比基准，ifModify 会被忽略，会全部构建）。
+# 2. 单次改动文件数超过 300 个时，超限文件不参与匹配，可能漏触发。
+# 3. 标签取短 commit SHA；镜像推到 docker.cnb.cool/esenwang7/rag-knowledge-base/。
 domus-oidc:
-  push: &build-images
-    - name: publish-domus-amd64
-      runner:
-        tags: cnb:arch:amd64
-        cpus: 8
+  push:
+    # 前端：只改 frontend/** 时构建
+    - ifModify:
+        - "frontend/**"
       services:
         - docker
       stages:
-        - name: Build and publish Domus images
-          script: bash scripts/build-cnb-images.sh
-  web_trigger_build: *build-images
+        - name: Build & push domus-ui
+          script: |
+            set -e
+            TAG=$(git rev-parse --short HEAD 2>/dev/null || echo "${CNB_BRANCH:-dev}")
+            PREFIX="${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}"
+            docker build --platform linux/amd64 \
+              --build-arg VITE_FRONTEND_COMMIT="$TAG" \
+              -t "$PREFIX/domus-ui:$TAG" \
+              -f frontend/Dockerfile ./frontend
+            docker push "$PREFIX/domus-ui:$TAG"
+
+    # 后端：Go 源码 / 配置 / 迁移 / 构建脚本 / Dockerfile.app 变动时构建
+    # 这个镜像很重（Rust + Go + Node 多层编译），可能要 30-60 分钟
+    - ifModify:
+        - "cmd/**"
+        - "internal/**"
+        - "migrations/**"
+        - "config/**"
+        - "scripts/**"
+        - "third_party/**"
+        - "dataset/**"
+        - "docker/Dockerfile.app"
+        - "go.mod"
+        - "go.sum"
+        - "Makefile"
+        - "VERSION"
+      services:
+        - docker
+      stages:
+        - name: Build & push domus-app
+          script: |
+            set -e
+            TAG=$(git rev-parse --short HEAD 2>/dev/null || echo "${CNB_BRANCH:-dev}")
+            BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            PREFIX="${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}"
+            docker build --platform linux/amd64 \
+              --build-arg VERSION_ARG="$TAG" \
+              --build-arg COMMIT_ID_ARG="$TAG" \
+              --build-arg BUILD_TIME_ARG="$BUILD_TIME" \
+              --build-arg WITH_ANYDOC=1 \
+              -t "$PREFIX/domus-app:$TAG" \
+              -f docker/Dockerfile.app .
+            docker push "$PREFIX/domus-app:$TAG"
+
+    # 文档解析：docreader/**、packages/** 或 Dockerfile.docreader 变动时构建
+    - ifModify:
+        - "docreader/**"
+        - "packages/**"
+        - "docker/Dockerfile.docreader"
+      services:
+        - docker
+      stages:
+        - name: Build & push domus-docreader
+          script: |
+            set -e
+            TAG=$(git rev-parse --short HEAD 2>/dev/null || echo "${CNB_BRANCH:-dev}")
+            PREFIX="${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}"
+            docker build --platform linux/amd64 \
+              --build-arg VERSION_ARG="$TAG" \
+              --build-arg COMMIT_ID_ARG="$TAG" \
+              -t "$PREFIX/domus-docreader:$TAG" \
+              -f docker/Dockerfile.docreader .
+            docker push "$PREFIX/domus-docreader:$TAG"
