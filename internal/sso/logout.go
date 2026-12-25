@@ -47,10 +47,15 @@ func (h *Handler) Logout(c *gin.Context) bool {
 		return true
 	}
 	var session sessionRow
+	var encryptedCredential string
 	err := h.svc.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ? AND user_id = ?", *token.SSOSessionID, token.UserID).First(&session).Error; err != nil {
 			return err
 		}
+		// Read the encrypted ID Token before revoking and clearing the session.
+		// It is needed for the server-to-server portal logout call and is never
+		// returned to the browser or written to logs.
+		encryptedCredential = session.IDTokenEncrypted
 		if err := tx.Model(&sessionRow{}).Where("id = ?", session.ID).Updates(map[string]interface{}{"revoked": true, "ticket_hash": nil, "id_token_encrypted": ""}).Error; err != nil {
 			return err
 		}
@@ -64,8 +69,8 @@ func (h *Handler) Logout(c *gin.Context) bool {
 	// The transaction is committed before making any network request. Notifications
 	// may arrive concurrently and must not wait for an upstream response holding locks.
 	code := "credential_missing"
-	if strings.HasPrefix(session.IDTokenEncrypted, utils.EncPrefix) {
-		if hint, err := utils.DecryptStoredSecret(session.IDTokenEncrypted); err == nil && hint != "" {
+	if strings.HasPrefix(encryptedCredential, utils.EncPrefix) {
+		if hint, err := utils.DecryptStoredSecret(encryptedCredential); err == nil && hint != "" {
 			code = h.svc.portalLogout(ctx, hint)
 		} else {
 			code = "credential_unavailable"

@@ -25,7 +25,12 @@ type Handler struct{ svc *Service }
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
 func (h *Handler) Login(c *gin.Context) {
-	u, b, e := h.svc.Start(c.Request.Context(), c.Request, false, false)
+	// The portal may return here after one explicit re-authentication. The
+	// flags are short-lived flow controls, not credentials supplied by the
+	// browser, and are recorded in the new state row.
+	reauth := c.Query("reauth") == "1"
+	consent := c.Query("consent") == "1"
+	u, b, e := h.svc.Start(c.Request.Context(), c.Request, reauth, consent)
 	if e != nil {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "sso_unavailable"})
 		return
@@ -41,10 +46,16 @@ func (h *Handler) Callback(c *gin.Context) {
 	state := strings.TrimSpace(c.Query("state"))
 	code := strings.TrimSpace(c.Query("code"))
 	providerErr := strings.TrimSpace(c.Query("error"))
+	callbackIssuer := strings.TrimRight(strings.TrimSpace(c.Query("iss")), "/")
 	logger.Infof(c.Request.Context(), "[SSO] callback received callback_no=%d state_hash=%s code_present=%t provider_error=%q", callbackNo, hashString(state), code != "", providerErr)
 	if state == "" || ((code == "") == (providerErr == "")) {
 		logger.Warnf(c.Request.Context(), "[SSO] callback rejected stage=callback_shape callback_no=%d", callbackNo)
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_callback"})
+		return
+	}
+	if callbackIssuer != "" && callbackIssuer != h.svc.issuer() {
+		logger.Warnf(c.Request.Context(), "[SSO] callback rejected stage=issuer_mismatch callback_no=%d state_hash=%s", callbackNo, hashString(state))
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_issuer"})
 		return
 	}
 	var f flowRow
@@ -311,7 +322,6 @@ func (h *Handler) consumeFlow(c *gin.Context, state string) {
 }
 func (h *Handler) provision(c *gin.Context, cl *claims) (*Result, error) {
 	ctx := c.Request.Context()
-	q := cl.Identities["qunl-api"].UserID
 	var b bindingRow
 	e := h.svc.db.WithContext(ctx).Where("issuer = ? AND subject = ?", h.svc.issuer(), cl.Subject).First(&b).Error
 	if e == nil {
@@ -320,7 +330,7 @@ func (h *Handler) provision(c *gin.Context, cl *claims) (*Result, error) {
 			return nil, errors.New("bound account unavailable")
 		}
 		if strings.HasPrefix(u.Username, "sso-") && strings.TrimSpace(cl.effectiveUsername()) != "" {
-			desired := localUsername(cl.effectiveUsername(), q)
+			desired := localUsername(cl.effectiveUsername(), cl.Subject)
 			if desired != u.Username {
 				if existing, lookupErr := h.svc.users.GetUserByUsername(ctx, desired); lookupErr == nil && existing != nil && existing.ID != u.ID {
 					return nil, errors.New("identity collision")
@@ -340,14 +350,14 @@ func (h *Handler) provision(c *gin.Context, cl *claims) (*Result, error) {
 	if !errors.Is(e, gorm.ErrRecordNotFound) {
 		return nil, e
 	}
-	email := q + "@sso.invalid"
+	email := "sso-" + sanitize(cl.Subject) + "@sso.invalid"
 	if u, _ := h.svc.users.GetUserByEmail(ctx, email); u != nil {
 		return nil, errors.New("identity collision")
 	}
-	username := localUsername(cl.effectiveUsername(), q)
+	username := localUsername(cl.effectiveUsername(), cl.Subject)
 	if u, _ := h.svc.users.GetUserByUsername(ctx, username); u != nil {
-		if username != "sso-"+sanitize(q) {
-			username = username + "-" + sanitize(q)
+		if username != "sso-"+sanitize(cl.Subject) {
+			username = username + "-" + sanitize(cl.Subject)
 		}
 	}
 	if u, _ := h.svc.users.GetUserByUsername(ctx, username); u != nil {
@@ -370,7 +380,7 @@ func (h *Handler) provision(c *gin.Context, cl *claims) (*Result, error) {
 	if e = h.svc.users.UpdateUser(ctx, u); e != nil {
 		return nil, e
 	}
-	if e = h.svc.db.WithContext(ctx).Create(&bindingRow{Issuer: h.svc.issuer(), Subject: cl.Subject, LocalUserID: u.ID, QunlOrigin: "qunl-api", QunlUserID: q}).Error; e != nil {
+	if e = h.svc.db.WithContext(ctx).Create(&bindingRow{Issuer: h.svc.issuer(), Subject: cl.Subject, LocalUserID: u.ID}).Error; e != nil {
 		return nil, e
 	}
 	a, r, e := h.svc.users.GenerateTokens(ctx, u)

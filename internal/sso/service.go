@@ -28,7 +28,11 @@ import (
 )
 
 const appKey = "ekb"
-const defaultScope = "openid profile email identities custom_data"
+
+// The product only needs standard OIDC claims. Provider-specific extensions
+// are deliberately excluded so login does not depend on another product's
+// account model.
+const defaultScope = "openid profile email"
 const flowTTL = 5 * time.Minute
 const ticketTTL = 60 * time.Second
 
@@ -51,8 +55,6 @@ type bindingRow struct {
 	Issuer      string
 	Subject     string
 	LocalUserID string
-	QunlOrigin  string
-	QunlUserID  string
 }
 
 func (bindingRow) TableName() string { return "sso_bindings" }
@@ -102,58 +104,31 @@ type tokenResponse struct {
 	IDToken string `json:"id_token"`
 }
 
-type identityClaim struct {
-	UserID      string `json:"userId"`
-	UserIDSnake string `json:"user_id"`
-}
-
-func (c identityClaim) effectiveUserID() string {
-	if c.UserID != "" {
-		return c.UserID
-	}
-	return c.UserIDSnake
-}
-
-type customDataClaims struct {
-	QunlOrigin       string `json:"qunlOrigin"`
-	QunlOriginSnake  string `json:"qunl_origin"`
-	QunlUserID       string `json:"qunlUserId"`
-	QunlUserIDSnake  string `json:"qunl_user_id"`
-	PortalEmail      string `json:"portalEmail"`
-	PortalEmailSnake string `json:"portal_email"`
-}
-
-func (c customDataClaims) effectiveQunlOrigin() string {
-	if c.QunlOrigin != "" {
-		return c.QunlOrigin
-	}
-	return c.QunlOriginSnake
-}
-
-func (c customDataClaims) effectiveQunlUserID() string {
-	if c.QunlUserID != "" {
-		return c.QunlUserID
-	}
-	return c.QunlUserIDSnake
-}
-
 type claims struct {
 	rawIDToken string
 	jwt.RegisteredClaims
-	SID               string                   `json:"sid"`
-	Nonce             string                   `json:"nonce"`
-	Username          string                   `json:"username"`
-	PreferredUsername string                   `json:"preferred_username"`
-	Name              string                   `json:"name"`
-	Identities        map[string]identityClaim `json:"identities"`
-	CustomData        customDataClaims         `json:"custom_data"`
+	SID               string `json:"sid"`
+	Nonce             string `json:"nonce"`
+	Username          string `json:"username"`
+	PreferredUsername string `json:"preferred_username"`
+	Name              string `json:"name"`
+	Email             string `json:"email"`
 }
 
 func (c claims) effectiveUsername() string {
 	if strings.TrimSpace(c.Username) != "" {
 		return c.Username
 	}
-	return c.PreferredUsername
+	if strings.TrimSpace(c.PreferredUsername) != "" {
+		return c.PreferredUsername
+	}
+	if strings.TrimSpace(c.Name) != "" {
+		return c.Name
+	}
+	if at := strings.IndexByte(c.Email, '@'); at > 0 {
+		return c.Email[:at]
+	}
+	return ""
 }
 
 type Result struct {
@@ -391,15 +366,7 @@ func (s *Service) exchange(ctx context.Context, d *discovery, code, verifier, re
 			return nil, stageError("id_token_claims_validation", errors.New("SSO ID token azp mismatch"))
 		}
 	}
-	identity := c.Identities["qunl-api"].effectiveUserID()
-	qunlUserID := c.CustomData.effectiveQunlUserID()
-	if identity == "" || c.CustomData.effectiveQunlOrigin() != "qunl-api" {
-		return nil, stageError("identity_claims_validation", errors.New("SSO ID token identity fields invalid"))
-	}
-	if qunlUserID != "" && qunlUserID != identity {
-		return nil, stageError("identity_claims_validation", errors.New("SSO ID token account IDs do not match"))
-	}
-	logger.Infof(ctx, "[SSO] id token verified request_no=%d subject_hash=%s identity_hash=%s", requestNo, hashString(c.Subject), hashString(identity))
+	logger.Infof(ctx, "[SSO] id token verified request_no=%d subject_hash=%s", requestNo, hashString(c.Subject))
 	c.rawIDToken = tr.IDToken
 	return &c, nil
 }
