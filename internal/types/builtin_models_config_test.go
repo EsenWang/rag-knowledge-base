@@ -377,3 +377,58 @@ func TestLoadBuiltinModelsConfig_PreservesEntryIDOverBeforeCreate(t *testing.T) 
 	assert.Equal(t, []string{"stable-id-123"}, ids,
 		"YAML-declared id must survive across reloads (no UUID regeneration)")
 }
+
+func TestDomusDeploymentModels(t *testing.T) {
+	db := setupBuiltinModelsDB(t)
+	t.Setenv("BUILTIN_MODELS_CONFIG", "")
+	t.Setenv("SYSTEM_AES_KEY", "0123456789abcdef0123456789abcdef")
+	t.Setenv("DOMUS_SILICONFLOW_API_KEY", "fixture: test # value")
+	t.Setenv("DOMUS_DEEPSEEK_API_KEY", "")
+	load := func() []*Model {
+		t.Helper()
+		require.NoError(t, LoadBuiltinModelsConfig(context.Background(), db, "../../config"))
+		var models []*Model
+		require.NoError(t, db.Find(&models).Error)
+		require.Len(t, models, 4)
+		for _, m := range models {
+			require.True(t, m.IsBuiltin)
+			require.Equal(t, BuiltinModelManagedBy, m.ManagedBy)
+		}
+		return models
+	}
+	models := load()
+	embedding := PickDefaultModel(models, ModelTypeEmbedding)
+	require.NotNil(t, embedding)
+	assert.Equal(t, "BAAI/bge-m3", embedding.Name)
+	assert.Equal(t, 1024, embedding.Parameters.EmbeddingParameters.Dimension)
+	rerank := PickDefaultModel(models, ModelTypeRerank)
+	require.NotNil(t, rerank)
+	assert.Equal(t, "BAAI/bge-reranker-v2-m3", rerank.Name)
+	for _, m := range []*Model{embedding, rerank} {
+		assert.Equal(t, "siliconflow", m.Parameters.Provider)
+		assert.Equal(t, os.Getenv("DOMUS_SILICONFLOW_API_KEY"), m.Parameters.APIKey)
+		var stored string
+		require.NoError(t, db.Raw("SELECT parameters FROM models WHERE id = ?", m.ID).Scan(&stored).Error)
+		assert.NotContains(t, stored, m.Parameters.APIKey)
+	}
+	assert.Nil(t, PickDefaultModel(models, ModelTypeKnowledgeQA))
+	assert.Nil(t, PickDefaultModel(models, ModelTypeVLLM))
+	t.Setenv("DOMUS_DEEPSEEK_API_KEY", "test-only")
+	models = load()
+	for _, typ := range []ModelType{ModelTypeKnowledgeQA, ModelTypeVLLM} {
+		m := PickDefaultModel(models, typ)
+		require.NotNil(t, m)
+		assert.Equal(t, typ, m.Type)
+		assert.Equal(t, "deepseek-flash", m.Name)
+		assert.True(t, m.Parameters.SupportsVision)
+		assert.Equal(t, "test-only", m.Parameters.APIKey)
+	}
+	t.Setenv("DOMUS_DEEPSEEK_API_KEY", "")
+	for _, m := range load() {
+		if m.Parameters.Provider == "deepseek" {
+			assert.Equal(t, ModelStatusUnconfigured, m.Status)
+			assert.Empty(t, m.Parameters.APIKey)
+			assert.False(t, m.IsDefault)
+		}
+	}
+}

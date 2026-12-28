@@ -103,7 +103,7 @@ func TestBuiltinOperationRolesMatchRouteGuards(t *testing.T) {
 		types.TenantRoleViewer, types.TenantRoleContributor, types.TenantRoleAdmin, types.TenantRoleOwner,
 	}
 	for _, op := range operations.Builtin().All() {
-		if op.SystemAdmin {
+		if op.RequiresSystemAdmin() {
 			for _, enforce = range []bool{true, false} {
 				for _, role = range ladder {
 					systemAdmin = false
@@ -176,4 +176,30 @@ func TestAssertOperationRoutesExistPanicsOnDrift(t *testing.T) {
 		}
 	}()
 	assertOperationRoutesExist(engine, operations.Builtin())
+}
+
+func TestSharedModelWritesDenyWorkspaceOwner(t *testing.T) {
+	g := &rbacGuards{cfg: &config.Config{}}
+	engine := gin.New()
+	engine.Use(func(c *gin.Context) {
+		ctx := types.WithCaller(c.Request.Context(), types.Caller{TenantID: 1, UserID: "owner", Role: types.TenantRoleOwner})
+		c.Request = c.Request.WithContext(ctx)
+		c.Next()
+	})
+	RegisterModelRoutes(engine.Group("/api/v1"), &handler.ModelHandler{}, &handler.ModelCredentialsHandler{}, g)
+	for _, tc := range []struct{ method, path string }{
+		{http.MethodPost, ""},
+		{http.MethodPost, "/example/copy"},
+		{http.MethodPut, "/example"},
+		{http.MethodPatch, "/example"},
+		{http.MethodDelete, "/example"},
+		{http.MethodPut, "/example/credentials"},
+		{http.MethodDelete, "/example/credentials/api_key"},
+	} {
+		w := httptest.NewRecorder()
+		engine.ServeHTTP(w, httptest.NewRequest(tc.method, "/api/v1/models"+tc.path, nil))
+		if w.Code != http.StatusForbidden {
+			t.Errorf("%s %s: got %d, want 403", tc.method, tc.path, w.Code)
+		}
+	}
 }

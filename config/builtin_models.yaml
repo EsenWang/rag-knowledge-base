@@ -1,0 +1,41 @@
+# Shared deployment defaults. Only the backend reads the credential variables.
+preserve_existing: true
+builtin_models:
+  - id: domus-bge-m3
+    type: Embedding
+    is_default: true
+    name: BAAI/bge-m3
+    api_key_env: DOMUS_SILICONFLOW_API_KEY
+    parameters:
+      provider: siliconflow
+      base_url: https://api.siliconflow.cn/v1
+      embedding_parameters:
+        dimension: 1024
+  - id: domus-bge-reranker
+    type: Rerank
+    is_default: true
+    name: BAAI/bge-reranker-v2-m3
+    api_key_env: DOMUS_SILICONFLOW_API_KEY
+    parameters:
+      provider: siliconflow
+      base_url: https://api.siliconflow.cn/v1
+  - id: domus-deepseek-chat
+    type: KnowledgeQA
+    is_default: true
+    name: deepseek-flash
+    api_key_env: DOMUS_DEEPSEEK_API_KEY
+    parameters:
+      provider: deepseek
+      base_url: https://api.deepseek.com/v1
+      supports_vision: true
+      context_window: 1000000
+  - id: domus-deepseek-vision
+    type: VLLM
+    is_default: true
+    name: deepseek-flash
+    api_key_env: DOMUS_DEEPSEEK_API_KEY
+    parameters:
+      provider: deepseek
+      base_url: https://api.deepseek.com/v1
+      supports_vision: true
+      context_window: 1000000

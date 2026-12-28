@@ -7,6 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
+
+	"github.com/EsenWang/rag-knowledge-base/internal/utils"
 
 	"gopkg.in/yaml.v3"
 	"gorm.io/gorm"
@@ -29,6 +32,7 @@ const BuiltinModelManagedBy = "yaml"
 // BuiltinModelEntry mirrors one entry in builtin_models.yaml.
 // Each entry becomes a row in the models table with is_builtin=true.
 type BuiltinModelEntry struct {
+	APIKeyEnv   string          `yaml:"api_key_env"`
 	ID          string          `yaml:"id"`
 	TenantID    uint64          `yaml:"tenant_id"`
 	Name        string          `yaml:"name"`
@@ -41,7 +45,9 @@ type BuiltinModelEntry struct {
 }
 
 type builtinModelsFile struct {
-	BuiltinModels []BuiltinModelEntry `yaml:"builtin_models"`
+	// Deployment presets can coexist with earlier, explicitly bound models.
+	PreserveExisting bool                `yaml:"preserve_existing"`
+	BuiltinModels    []BuiltinModelEntry `yaml:"builtin_models"`
 }
 
 // builtinModelEnvPattern matches ${NAME} placeholders. Mirrors the pattern in
@@ -134,6 +140,18 @@ func LoadBuiltinModelsConfig(ctx context.Context, db *gorm.DB, configDir string)
 			continue
 		}
 		m := e.toModel()
+		// Read secrets after parsing YAML. Never store a placeholder or a plaintext key.
+		if e.APIKeyEnv != "" {
+			m.Parameters.APIKey = strings.TrimSpace(os.Getenv(e.APIKeyEnv))
+			if utils.GetAESKey() == nil {
+				log.Printf("[builtin-models] %s requires a valid SYSTEM_AES_KEY", m.ID)
+				m.Parameters.APIKey = ""
+			}
+			if m.Parameters.APIKey == "" {
+				m.Status = ModelStatusUnconfigured
+				m.IsDefault = false
+			}
+		}
 		warnOnUnresolvableParameters(&m)
 
 		// A system-admin edit clears managed_by to claim the row as a runtime
@@ -157,7 +175,7 @@ func LoadBuiltinModelsConfig(ctx context.Context, db *gorm.DB, configDir string)
 		// Mirror the API path's "single default per (tenant_id, type)"
 		// invariant: clear other defaults before promoting this one.
 		// Excluded our own id so we don't churn against ourselves.
-		if m.IsDefault {
+		if m.IsDefault && !file.PreserveExisting {
 			if err := db.WithContext(ctx).
 				Model(&Model{}).
 				Where("tenant_id = ? AND type = ? AND id <> ? AND is_default = ?",
@@ -183,6 +201,11 @@ func LoadBuiltinModelsConfig(ctx context.Context, db *gorm.DB, configDir string)
 		applied++
 		yamlIDs = append(yamlIDs, e.ID)
 		log.Printf("[builtin-models] upserted: id=%s name=%s type=%s", e.ID, e.Name, e.Type)
+	}
+
+	if file.PreserveExisting {
+		log.Printf("[builtin-models] applied: %d upserted from %s; keeping existing models", applied, path)
+		return nil
 	}
 
 	// Drift sweep: retire YAML-managed rows that no longer appear in the

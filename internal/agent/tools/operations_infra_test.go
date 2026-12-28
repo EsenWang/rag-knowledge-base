@@ -84,6 +84,7 @@ func TestRunOperationModelRenameNamesTheModel(t *testing.T) {
 	gate := &fakeApprover{decision: approval.Decision{Approved: true, PendingID: "p1"}}
 	tool := newRunTool(d, gate)
 
+	tool.rt.Access.SystemAdmin = true
 	res, _ := tool.Execute(englishCtx(), runArgs("model.update", map[string]any{
 		"model_id": "m1", "display_name": "Production Qwen",
 	}))

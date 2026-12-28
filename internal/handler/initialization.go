@@ -1893,6 +1893,10 @@ func (h *InitializationHandler) fillSecretsFromStoredModel(ctx context.Context, 
 			utils.SanitizeForLog(req.ModelID), err)
 		return
 	}
+	// Never forward shared credentials to a caller-supplied test endpoint.
+	if stored.IsBuiltin {
+		return
+	}
 	if req.Spec == nil && req.Provider == stored.Parameters.Provider {
 		req.Spec = stored.Parameters.Spec
 	}

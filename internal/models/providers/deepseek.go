@@ -81,8 +81,9 @@ func newDeepseekProvider() *Definition {
 		URLPatterns:  []string{"api.deepseek.com"},
 		DefaultBaseURLs: map[types.ModelType]string{
 			types.ModelTypeKnowledgeQA: DeepseekBaseURL,
+			types.ModelTypeVLLM:        DeepseekBaseURL,
 		},
-		ModelTypes: []types.ModelType{types.ModelTypeKnowledgeQA},
+		ModelTypes: []types.ModelType{types.ModelTypeKnowledgeQA, types.ModelTypeVLLM},
 		Compat: VendorCompat{
 			OpenAICompletions: api.OpenAICompletionsCompat{
 				MaxTokensField:          api.Ptr("max_tokens"),

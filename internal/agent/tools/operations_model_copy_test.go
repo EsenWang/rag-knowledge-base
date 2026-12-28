@@ -47,6 +47,7 @@ func TestModelCopyApprovalsPolicyAndResult(t *testing.T) {
 			gate := &fakeApprover{decision: approval.Decision{Approved: approved, PendingID: "copy-approval"}}
 			tool := newRunTool(d, gate)
 			tool.rt.Access.Level = level
+			tool.rt.Access.SystemAdmin = true
 			result, err := tool.Execute(
 				interactiveCtx(),
 				runArgs("model.copy", map[string]any{"model_id": "source", "display_name": "Experiment"}),
@@ -100,6 +101,7 @@ func TestModelCopyRejectsUnreadableSourceAndNonAdmin(t *testing.T) {
 		}
 		gate := &fakeApprover{}
 		tool := newRunTool(d, gate)
+		tool.rt.Access.SystemAdmin = !nonAdmin
 		if nonAdmin {
 			tool.rt.Access = operations.Access{Role: types.TenantRoleContributor, EnforceRole: true}
 		}

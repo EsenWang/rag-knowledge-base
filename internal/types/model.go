@@ -26,6 +26,7 @@ const (
 type ModelStatus string
 
 const (
+	ModelStatusUnconfigured   ModelStatus = "unconfigured"
 	ModelStatusActive         ModelStatus = "active"          // Model is active
 	ModelStatusDownloading    ModelStatus = "downloading"     // Model is downloading
 	ModelStatusDownloadFailed ModelStatus = "download_failed" // Model download failed

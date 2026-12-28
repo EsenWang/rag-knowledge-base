@@ -50,7 +50,7 @@
             <template #icon><play-circle-icon /></template>
             {{ $t('modelSettings.actions.debugModel') }}
           </t-button>
-          <t-button v-if="authStore.hasRole('admin')" theme="default" variant="text" size="small"
+          <t-button v-if="authStore.isSystemAdmin" theme="default" variant="text" size="small"
             class="model-header-action" @click="openAddDialog">
             <template #icon><add-icon /></template>
             {{ $t('modelSettings.actions.addModel') }}
@@ -84,7 +84,7 @@
           <t-empty :description="$t('common.noResult')" />
           <t-button variant="outline" @click="modelQuery = ''">{{ $t('common.clear') }}</t-button>
         </div>
-        <div v-else-if="!loading && filteredModels.length === 0 && !authStore.hasRole('admin')" class="empty-state">
+        <div v-else-if="!loading && filteredModels.length === 0 && !authStore.isSystemAdmin" class="empty-state">
           <t-empty :description="emptyHint" />
         </div>
         <div v-else-if="!loading" class="model-grid">
@@ -92,10 +92,10 @@
             `model-card--${model._modelType}`,
             {
               'model-card--builtin': model.isBuiltin,
-              'model-card--clickable': isModelCardClickable(model),
+              'model-card--clickable': authStore.isSystemAdmin,
             },
-          ]" :role="isModelCardClickable(model) ? 'button' : undefined"
-            :tabindex="isModelCardClickable(model) ? 0 : undefined"
+          ]" :role="authStore.isSystemAdmin ? 'button' : undefined"
+            :tabindex="authStore.isSystemAdmin ? 0 : undefined"
             @click="onModelCardClick($event, model._modelType, model)"
             @keydown.enter="onModelCardClick($event, model._modelType, model)">
             <div class="model-card__badge" :aria-label="typeLabel(model._modelType)">
@@ -104,11 +104,12 @@
             <div class="model-card__body">
               <div class="model-card__header">
                 <h3 class="model-card__title" :title="modelDisplayName(model)">{{ modelDisplayName(model) }}</h3>
+                <t-tag v-if="model.status === 'unconfigured'" size="small" theme="warning">{{ $t('credential.unconfigured') }}</t-tag>
                 <span v-if="model.isBuiltin" class="model-card__lock" :title="$t('modelSettings.builtinTag')"
                   :aria-label="$t('modelSettings.builtinTag')">
                   <t-icon :name="authStore.isSystemAdmin ? 'edit-1' : 'lock-on'" />
                 </span>
-                <div v-if="canManageModel(model)" class="model-card__actions" @click.stop>
+                <div v-if="authStore.isSystemAdmin" class="model-card__actions" @click.stop>
                   <t-dropdown :options="getModelOptions(model._modelType, model)" placement="bottom-right" attach="body"
                     trigger="click"
                     @click="(data: any) => handleMenuAction({ value: data.value }, model._modelType, model)">
@@ -168,7 +169,7 @@
             </div>
           </div>
           <button
-            v-if="authStore.hasRole('admin')"
+            v-if="authStore.isSystemAdmin"
             type="button"
             class="model-card model-card--add"
             data-guide="settings-add-model"
@@ -304,7 +305,7 @@
     <!-- 模型编辑器抽屉 -->
     <ModelEditorDialog v-model:visible="showDialog" :model-type="currentModelType" :model-data="editingModel"
       :draft="modelDraft" :save-model="handleModelSave" />
-    <ModelDebugDrawer v-model:visible="showDebugDrawer" :models="allModels" />
+    <ModelDebugDrawer v-model:visible="showDebugDrawer" :models="configuredModels" />
 
   </div>
 </template>
@@ -394,6 +395,7 @@ watch(
 
 // 模型列表数据
 const allModels = ref<ModelConfig[]>([])
+const configuredModels = computed(() => allModels.value.filter(model => model.status !== 'unconfigured'))
 const copyingModelId = ref<string | null>(null)
 
 // 后端 type → 前端分组 type 的映射
@@ -422,6 +424,7 @@ function convertToLegacyFormat(model: ModelConfig) {
     provider: model.parameters.provider || '',
     dimension: model.parameters.embedding_parameters?.dimension,
     supportsDimensionOverride: model.parameters.embedding_parameters?.supports_dimension_override || false,
+    status: model.status,
     isBuiltin: model.is_builtin || false,
     supportsVision: model.parameters.supports_vision || false,
     contextWindow: model.parameters.context_window || undefined,
@@ -561,11 +564,11 @@ const loadModels = async () => {
   // 厂商图标 / 本地化名称来自目录 store；与模型列表并行加载，失败不影响卡片渲染。
   void providersStore.ensureLoaded('').catch(() => {})
   try {
-    const models = await listModels()
+    const models = await listModels(undefined, { includeUnconfigured: true })
     allModels.value = models
     // 设置页自己 listModels 之后立刻写回空间级缓存。否则对话输入栏 /
     // 智能体编辑器会继续拿 60s TTL 里的旧 context_window，刷新页面才对。
-    chatResources.replaceModels(models)
+    chatResources.replaceModels(configuredModels.value)
   } catch (error: any) {
     console.error('加载模型列表失败:', error)
     MessagePlugin.error(error.message)
@@ -581,22 +584,13 @@ const openAddDialog = () => {
   showDialog.value = true
 }
 
-// Tenant Admin+ manages tenant models; only SystemAdmin manages shared
-// built-in models. The backend repeats this distinction authoritatively.
-const canEditModel = (model: any) =>
-  model.isBuiltin ? authStore.isSystemAdmin : authStore.hasRole('admin')
-
-const isModelCardClickable = (model: any) => canEditModel(model)
-
-const canManageModel = (model: any) => canEditModel(model)
-
 // Built-in lifecycle remains deployment-managed (YAML / SQL). The UI only
 // exposes configuration and credential editing to SystemAdmin.
 const canDeleteModel = (model: any) =>
-  authStore.hasRole('admin') && !model.isBuiltin
+  authStore.isSystemAdmin && !model.isBuiltin
 
 const onModelCardClick = (event: Event, type: ModelType, model: any) => {
-  if (!isModelCardClickable(model)) return
+  if (!authStore.isSystemAdmin) return
   if (event.type === 'keydown') {
     const ke = event as KeyboardEvent
     if (ke.key !== 'Enter' && ke.key !== ' ') return
@@ -613,7 +607,7 @@ const editModel = (type: ModelType, model: any) => {
     MessagePlugin.warning(t('modelSettings.toasts.builtinCannotEdit'))
     return
   }
-  if (!model.isBuiltin && !authStore.hasRole('admin')) {
+  if (!model.isBuiltin && !authStore.isSystemAdmin) {
     return
   }
   currentModelType.value = type
@@ -852,11 +846,7 @@ const getModelOptions = (type: ModelType, model: any) => {
     return options
   }
 
-  // Models are tenant-wide infrastructure (LLM credentials); the
-  // backend gates every mutation behind Admin+ (see RegisterModelRoutes).
-  // Non-Admins get an empty action menu — viewing is fine, but editing,
-  // copying (POST /models/:id/copy), and deleting are not.
-  if (!authStore.hasRole('admin')) {
+  if (!authStore.isSystemAdmin) {
     return options
   }
 
@@ -938,7 +928,7 @@ const openRequestedModel = () => {
 }
 
 const openModelDraft = (draft: AssistantModelDraft) => {
-  if (!authStore.hasRole('admin')) return
+  if (!authStore.isSystemAdmin) return
   currentModelType.value = draft.type
   editingModel.value = null
   modelDraft.value = {

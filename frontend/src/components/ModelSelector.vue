@@ -45,7 +45,7 @@
       
       <!-- 添加模型选项（在底部） -->
       <t-option
-        v-if="!disabled"
+        v-if="!disabled && authStore.isSystemAdmin"
         value="__add_model__"
         class="add-model-option"
       >
@@ -61,6 +61,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import { type ModelConfig } from '@/api/model'
+import { useAuthStore } from '@/stores/auth'
 import { useChatResourcesStore } from '@/stores/chatResources'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -84,6 +85,7 @@ interface Props {
   allModels?: ModelConfig[]
 }
 
+const authStore = useAuthStore()
 const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   placeholder: '',

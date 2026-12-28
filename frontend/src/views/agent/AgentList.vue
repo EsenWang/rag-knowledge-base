@@ -1059,7 +1059,7 @@ const showAgentListEmpty = computed(() => {
 })
 
 const showAgentTenantModelsGuide = computed(
-  () => modelsReadyLoaded.value && showAgentListEmpty.value && !isReadyForAgent.value,
+  () => authStore.isSystemAdmin && modelsReadyLoaded.value && showAgentListEmpty.value && !isReadyForAgent.value,
 )
 
 const showAgentListContextualGuide = computed(

@@ -137,12 +137,15 @@ export function createModel(data: ModelConfig): Promise<ModelConfig> {
 }
 
 // 获取模型列表
-export function listModels(type?: string): Promise<ModelConfig[]> {
+export function listModels(type?: string, options: { includeUnconfigured?: boolean } = {}): Promise<ModelConfig[]> {
   return new Promise((resolve, reject) => {
     const url = `/api/v1/models`;
     get(url)
       .then((response: any) => {
         if (response.success && response.data) {
+          if (!options.includeUnconfigured) {
+            response.data = response.data.filter((item: ModelConfig) => item.status !== 'unconfigured');
+          }
           if (type) {
             response.data = response.data.filter((item: ModelConfig) => item.type === type);
           }

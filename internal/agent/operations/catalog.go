@@ -214,6 +214,12 @@ type Withholding struct {
 	Role types.TenantRole
 }
 
+// RequiresSystemAdmin includes the deployment policy for shared model writes.
+// The system_admin annotation itself remains restricted to read-only system routes.
+func (op Operation) RequiresSystemAdmin() bool {
+	return op.SystemAdmin || (op.Domain() == "model" && op.Risk != RiskRead)
+}
+
 // Withheld reports why a leaves op out of c, if it does. A mutation whose
 // approval target is withheld is withheld for the same reason, so every
 // offered mutation can still show the user what it acts on.
@@ -221,10 +227,10 @@ func (c *Catalog) Withheld(a Access, op Operation) (Withholding, bool) {
 	if !policy.Offered(a.Level, op.Risk) {
 		return Withholding{ReadOnly: true}, true
 	}
-	if op.SystemAdmin && !a.SystemAdmin {
+	if op.RequiresSystemAdmin() && !a.SystemAdmin {
 		return Withholding{SystemAdmin: true}, true
 	}
-	if !op.SystemAdmin && a.EnforceRole && !a.Role.HasPermission(op.Role) {
+	if !op.RequiresSystemAdmin() && a.EnforceRole && !a.Role.HasPermission(op.Role) {
 		return Withholding{Role: op.Role}, true
 	}
 	if t := op.Target; t != nil {
