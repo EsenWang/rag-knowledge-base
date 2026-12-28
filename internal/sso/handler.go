@@ -370,11 +370,7 @@ func (h *Handler) provision(c *gin.Context, cl *claims) (*Result, error) {
 	if u.TenantID == 0 {
 		return nil, errors.New("tenant provisioning failed")
 	}
-	if e = h.svc.db.WithContext(ctx).Model(&types.TenantMember{}).
-		Where("user_id = ? AND tenant_id = ?", u.ID, u.TenantID).
-		Update("role", types.TenantRoleContributor).Error; e != nil {
-		return nil, e
-	}
+	// Register already made the creator the owner of this personal tenant.
 	oidc := true
 	u.Preferences.OidcOnlyLogin = &oidc
 	if e = h.svc.users.UpdateUser(ctx, u); e != nil {
