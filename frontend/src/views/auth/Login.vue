@@ -80,7 +80,6 @@
           <div class="form-header">
             <h2 class="form-title">{{ $t('auth.login') }}</h2>
             <p class="form-welcome">{{ $t('auth.subtitle') }}</p>
-            <p v-if="registrationEnabled" class="form-hint">{{ $t('auth.loginHint') }}</p>
           </div>
 
           <div class="form-content">
@@ -99,16 +98,6 @@
               <t-button type="submit" theme="primary" size="large" block :loading="loading" class="submit-button">
                 {{ loading ? $t('auth.loggingIn') : $t('auth.login') }}
               </t-button>
-
-              <div class="register-cta" v-if="registrationEnabled">
-                <div class="register-cta__divider">
-                  <span>{{ $t('auth.firstTime') }}</span>
-                </div>
-                <t-button theme="default" variant="outline" size="large" block class="register-cta__button"
-                  :disabled="loading" @click="toggleMode">
-                  {{ $t('auth.createAccount') }}
-                </t-button>
-              </div>
 
               <div v-if="oidcEnabled" class="oidc-divider">
                 <span>{{ $t('auth.orContinueWith') }}</span>
@@ -194,7 +183,7 @@
 
             <div class="form-footer">
               <span>{{ $t('auth.haveAccount') }}</span>
-              <a href="#" @click.prevent="toggleMode" class="link-button">
+              <a :href="router.resolve({ path: '/login', query: route.query }).href" @click.prevent="toggleMode" class="link-button">
                 {{ $t('auth.backToLogin') }}
               </a>
             </div>
@@ -222,7 +211,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, nextTick, onMounted, onBeforeUnmount, computed } from 'vue'
+import { ref, reactive, nextTick, onMounted, onBeforeUnmount, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useRoleLabel } from '@/composables/useRoleLabel'
@@ -348,9 +337,15 @@ const registerRules = computed(() => ({
   ]
 }))
 
-// Toggle login/register mode
+const isRegistrationRoute = () => route.path === '/signup' || route.path === '/register'
+watch(() => route.path, () => {
+  isRegisterMode.value = isRegistrationRoute() && registrationEnabled.value
+})
+
+// Return to login without dropping an invitation attached to the URL.
 const toggleMode = () => {
-  isRegisterMode.value = !isRegisterMode.value && registrationEnabled.value
+  isRegisterMode.value = false
+  router.push({ path: '/login', query: route.query })
 
   Object.keys(registerData).forEach(key => {
     (registerData as any)[key] = ''
@@ -583,6 +578,7 @@ const handleRegister = async () => {
 
       // Switch to login mode and fill in email
       isRegisterMode.value = false
+      await router.replace('/login')
       formData.email = registerData.email
 
       // Clear register form
@@ -660,6 +656,13 @@ onMounted(async () => {
 
   if (authStore.isLoggedIn) {
     router.replace('/platform/knowledge-bases')
+    return
+  }
+
+  if (isRegistrationRoute()) {
+    await loadAuthConfig()
+    isRegisterMode.value = registrationEnabled.value
+    loadOIDCConfig()
     return
   }
 
