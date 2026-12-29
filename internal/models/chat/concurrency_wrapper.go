@@ -3,6 +3,7 @@ package chat
 import (
 	"context"
 
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/models/limiter"
 	"github.com/EsenWang/rag-knowledge-base/internal/types"
 )
@@ -37,13 +38,29 @@ func (w *concurrencyChat) GetModelID() string   { return w.inner.GetModelID() }
 func (w *concurrencyChat) Chat(ctx context.Context, messages []Message, opts *ChatOptions) (*types.ChatResponse, error) {
 	release := limiter.GateNamedN(ctx, w.inner.GetModelID(), w.inner.GetModelName(), w.limit)
 	defer release()
-	return w.inner.Chat(ctx, messages, opts)
+	ticket, opts, err := w.reserve(ctx, messages, opts)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := w.inner.Chat(ctx, messages, opts)
+	if resp == nil || err != nil {
+		ticket.Finish(nil, false)
+	} else {
+		ticket.Finish(credits.FromToken(&resp.Usage), true)
+	}
+	return resp, err
 }
 
 func (w *concurrencyChat) ChatStream(ctx context.Context, messages []Message, opts *ChatOptions) (<-chan types.StreamResponse, error) {
 	release := limiter.GateNamedN(ctx, w.inner.GetModelID(), w.inner.GetModelName(), w.limit)
+	ticket, opts, err := w.reserve(ctx, messages, opts)
+	if err != nil {
+		release()
+		return nil, err
+	}
 	ch, err := w.inner.ChatStream(ctx, messages, opts)
 	if err != nil || ch == nil {
+		ticket.Finish(nil, false)
 		release()
 		return ch, err
 	}
@@ -56,6 +73,9 @@ func (w *concurrencyChat) ChatStream(ctx context.Context, messages []Message, op
 	out := make(chan types.StreamResponse)
 	go func() {
 		defer close(out)
+		var usage *credits.Usage
+		success := true
+		defer func() { ticket.Finish(usage, success) }()
 		defer release()
 		drain := func() {
 			for {
@@ -75,6 +95,12 @@ func (w *concurrencyChat) ChatStream(ctx context.Context, messages []Message, op
 					return
 				}
 				resp = next
+				if next.ResponseType == types.ResponseTypeError {
+					success = false
+				}
+				if next.Usage != nil {
+					usage = credits.FromToken(next.Usage)
+				}
 			}
 			select {
 			case out <- resp:
@@ -95,4 +121,36 @@ func wrapChatConcurrency(c Chat, limit int, err error) (Chat, error) {
 		return c, err
 	}
 	return &concurrencyChat{inner: c, limit: limit}, nil
+}
+
+func (w *concurrencyChat) reserve(ctx context.Context, messages []Message, opts *ChatOptions) (*credits.Ticket, *ChatOptions, error) {
+	// Never count base64 image bytes as prompt text. This estimate reserves
+	// funds only, final settlement uses the provider counters.
+	input := 0
+	for _, m := range messages {
+		input += len(m.Content) + len(m.ReasoningContent) + len(m.Images)*4096 + 16
+		for _, part := range m.MultiContent {
+			input += len(part.Text)
+			if part.ImageURL != nil {
+				input += 4096
+			}
+		}
+		if len(m.ToolCalls) > 0 {
+			input += credits.Size(m.ToolCalls)
+		}
+	}
+	if opts != nil && len(opts.Tools) > 0 {
+		input += credits.Size(opts.Tools)
+	}
+	t, err := credits.Begin(ctx, "chat", w.GetModelName(), w.GetModelID(), input, opts.CompletionBudget())
+	if t == nil || t.MaxOutput == 0 {
+		return t, opts, err
+	}
+	var limited ChatOptions
+	if opts != nil {
+		limited = *opts
+	}
+	limited.MaxTokens = t.MaxOutput
+	limited.MaxCompletionTokens = t.MaxOutput
+	return t, &limited, err
 }

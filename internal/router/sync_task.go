@@ -10,6 +10,7 @@ import (
 	"unsafe"
 
 	"github.com/EsenWang/rag-knowledge-base/internal/application/service"
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
 	"github.com/EsenWang/rag-knowledge-base/internal/middleware/asynqdl"
 	"github.com/EsenWang/rag-knowledge-base/internal/types"
@@ -214,7 +215,7 @@ func (e *SyncTaskExecutor) Enqueue(task *asynq.Task, opts ...asynq.Option) (*asy
 			var cancel context.CancelFunc
 			attemptCtx, cancel = options.attemptContext(types.WithTaskRetryMetadata(ctx, attempt, maxRetry))
 			// An unrecovered panic here would take down the whole process.
-			lastErr = asynqdl.CallRecovered(attemptCtx, task, handler)
+			lastErr = asynqdl.CallRecovered(credits.Worker(attemptCtx, task, attempt), task, handler)
 			cancel()
 			if lastErr == nil {
 				logger.Infof(ctx, "[SyncTask] Task completed type=%s id=%s elapsed=%v",

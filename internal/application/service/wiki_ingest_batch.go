@@ -1365,6 +1365,7 @@ func (s *wikiIngestService) mapOneDocument(
 	op WikiPendingOp,
 	batchCtx *WikiBatchContext,
 ) (*docIngestResult, []SlugUpdate, error) {
+	ctx = op.BillingOwner.Context(ctx)
 	docStartedAt := time.Now()
 	knowledgeID := op.KnowledgeID
 	lang := types.ResolveLanguageName(ctx, op.Language)

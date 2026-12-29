@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	werrors "github.com/EsenWang/rag-knowledge-base/internal/errors"
 	"github.com/EsenWang/rag-knowledge-base/internal/infrastructure/chunker"
 	"github.com/EsenWang/rag-knowledge-base/internal/infrastructure/docparser"
@@ -269,7 +270,7 @@ func (s *knowledgeService) createKnowledgeFromFile(ctx context.Context,
 		return knowledge, nil
 	}
 
-	task := asynq.NewTask(
+	task := credits.NewTask(ctx,
 		types.TypeDocumentProcess,
 		payloadBytes,
 		documentProcessTaskOptions(s.config, asynq.MaxRetry(3))...,
@@ -477,7 +478,7 @@ func (s *knowledgeService) createKnowledgeFromURL(ctx context.Context,
 		return knowledge, nil
 	}
 
-	task := asynq.NewTask(
+	task := credits.NewTask(ctx,
 		types.TypeDocumentProcess,
 		payloadBytes,
 		documentProcessTaskOptions(s.config, asynq.MaxRetry(3))...,
@@ -724,7 +725,7 @@ func (s *knowledgeService) createKnowledgeFromFileURLWithReplacement(
 		return knowledge, nil
 	}
 
-	task := asynq.NewTask(
+	task := credits.NewTask(ctx,
 		types.TypeDocumentProcess,
 		payloadBytes,
 		documentProcessTaskOptions(s.config)...,
@@ -1009,7 +1010,7 @@ func (s *knowledgeService) createKnowledgeFromPassageInternal(ctx context.Contex
 			return knowledge, nil
 		}
 
-		task := asynq.NewTask(
+		task := credits.NewTask(ctx,
 			types.TypeDocumentProcess,
 			payloadBytes,
 			documentProcessTaskOptions(s.config, asynq.MaxRetry(3))...,
@@ -1180,7 +1181,7 @@ func (s *knowledgeService) enqueueManualProcessing(ctx context.Context,
 		return "", fmt.Errorf("failed to marshal manual process payload: %w", err)
 	}
 
-	task := asynq.NewTask(types.TypeManualProcess, payloadBytes,
+	task := credits.NewTask(ctx, types.TypeManualProcess, payloadBytes,
 		asynq.Queue(types.QueueDefault), asynq.MaxRetry(3), asynq.Timeout(30*time.Minute))
 	info, err := s.task.Enqueue(task, options...)
 	if err != nil {

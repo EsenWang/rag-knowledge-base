@@ -15,6 +15,7 @@ import (
 
 	"github.com/EsenWang/rag-knowledge-base/internal/agent"
 	apprepo "github.com/EsenWang/rag-knowledge-base/internal/application/repository"
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
 	"github.com/EsenWang/rag-knowledge-base/internal/models/chat"
 	"github.com/EsenWang/rag-knowledge-base/internal/searchutil"
@@ -353,8 +354,9 @@ const (
 // unexported and excluded from JSON so the persisted payload does not
 // duplicate the column.
 type WikiPendingOp struct {
-	Op          string `json:"op"`
-	KnowledgeID string `json:"knowledge_id"`
+	BillingOwner *credits.BillingOwner `json:"billing_owner,omitempty"`
+	Op           string                `json:"op"`
+	KnowledgeID  string                `json:"knowledge_id"`
 	// Ingest fields
 	Language string `json:"language,omitempty"`
 	// Attempt is the parse attempt whose finalizing counter owns this op's
@@ -591,10 +593,11 @@ func newWikiIngestPendingOp(
 ) (*types.TaskPendingOp, error) {
 	lang := types.LanguageFromContextOrDefault(ctx)
 	op := WikiPendingOp{
-		Op:          WikiOpIngest,
-		KnowledgeID: knowledgeID,
-		Language:    lang,
-		Attempt:     attemptFromCtx(ctx),
+		BillingOwner: credits.Owner(ctx),
+		Op:           WikiOpIngest,
+		KnowledgeID:  knowledgeID,
+		Language:     lang,
+		Attempt:      attemptFromCtx(ctx),
 	}
 	payloadBytes, err := json.Marshal(op)
 	if err != nil {

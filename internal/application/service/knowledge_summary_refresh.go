@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/tracing/langfuse"
 	"github.com/EsenWang/rag-knowledge-base/internal/types"
 	"github.com/EsenWang/rag-knowledge-base/internal/types/interfaces"
@@ -127,7 +128,7 @@ func enqueueSummaryRefresh(
 		markFailed()
 		return err
 	}
-	task := asynq.NewTask(types.TypeSummaryGeneration, payloadBytes,
+	task := credits.NewTask(ctx, types.TypeSummaryGeneration, payloadBytes,
 		asynq.Queue(types.QueueSummary), asynq.MaxRetry(3), asynq.Timeout(30*time.Minute))
 	_ = repo.UpdateKnowledgeColumn(ctx, knowledge.ID, "summary_status", types.SummaryStatusPending)
 	if _, err = taskEnqueuer.Enqueue(task); err != nil {

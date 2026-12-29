@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	modelruntime "github.com/EsenWang/rag-knowledge-base/internal/models/runtime"
 
 	sqlite_vec "github.com/asg017/sqlite-vec-go-bindings/cgo"
@@ -1155,6 +1156,7 @@ func initDatabase(cfg *config.Config) (*gorm.DB, error) {
 		applyDBMaxOpenConns(context.Background(), sqlDB)
 	}
 	sqlDB.SetConnMaxLifetime(time.Duration(10) * time.Minute)
+	credits.Bind(db)
 
 	return db, nil
 }

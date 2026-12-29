@@ -1,0 +1,92 @@
+.billing {
+  color: var(--td-text-color-primary);
+  font-size: 14px;
+  line-height: 1.6;
+  min-width: 0;
+}
+.billing .bar,
+.billing .cards {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 12px 0;
+}
+.billing .cards > div {
+  flex: 1;
+  min-width: 125px;
+  background: var(--td-bg-color-secondarycontainer);
+  border-radius: 12px;
+  padding: 14px;
+}
+.billing strong {
+  display: block;
+  font-size: 21px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.billing .scroll {
+  overflow: auto;
+  max-height: 48vh;
+}
+.billing table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.billing th,
+.billing td {
+  text-align: left;
+  padding: 10px;
+  border-bottom: 1px solid var(--td-component-stroke);
+}
+.billing th {
+  position: sticky;
+  top: 0;
+  background: var(--td-bg-color-container);
+  color: var(--td-text-color-secondary);
+  font-weight: 500;
+}
+.billing input,
+.billing select,
+.billing button {
+  font: inherit;
+  color: inherit;
+  background: var(--td-bg-color-container);
+  border: 1px solid var(--td-component-stroke);
+  border-radius: 7px;
+  padding: 6px 10px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.billing input[type='number'] {
+  width: 118px;
+}
+.billing button {
+  cursor: pointer;
+}
+.billing button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.billing button.chosen {
+  color: white;
+  background: #087957;
+  border-color: #087957;
+}
+.billing label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.billing p {
+  color: var(--td-text-color-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.billing [role='alert'] {
+  color: var(--td-error-color);
+}

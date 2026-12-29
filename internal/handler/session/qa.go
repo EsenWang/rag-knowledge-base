@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/EsenWang/rag-knowledge-base/internal/application/access"
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/errors"
 	"github.com/EsenWang/rag-knowledge-base/internal/event"
 	"github.com/EsenWang/rag-knowledge-base/internal/infrastructure/docparser"
@@ -805,6 +806,7 @@ func (h *Handler) setupSSEStream(reqCtx *qaRequestContext, generateTitle bool, m
 	// Attachment analysis and title generation run before the QA service.
 	// Give all asynchronous work the same business conversation identity.
 	baseCtx = types.WithSessionID(baseCtx, reqCtx.session.ID)
+	baseCtx = credits.Task(baseCtx, reqCtx.assistantMessage.ID)
 
 	// An agent that opted out of long-term memory has to be opted out of the
 	// write path too, not just recall. The two run from different contexts:

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/infrastructure/docparser"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
 	"github.com/EsenWang/rag-knowledge-base/internal/types"
@@ -156,7 +157,7 @@ func (s *temporaryDocumentService) Create(
 	payload, _ := json.Marshal(types.TemporaryDocumentTaskPayload{TenantID: tenantID, DocumentID: document.ID})
 	queue, _ := types.QueueForTaskType(types.TypeTemporaryDocumentProcess)
 	if _, err := s.taskEnqueuer.Enqueue(
-		asynq.NewTask(types.TypeTemporaryDocumentProcess, payload),
+		credits.NewTask(ctx, types.TypeTemporaryDocumentProcess, payload),
 		asynq.Queue(queue), asynq.MaxRetry(2), asynq.Timeout(10*time.Minute),
 	); err != nil {
 		_ = s.repo.MarkFailed(ctx, tenantID, document.ID, "failed to schedule document parsing")

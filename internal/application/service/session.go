@@ -10,6 +10,7 @@ import (
 	chatpipeline "github.com/EsenWang/rag-knowledge-base/internal/application/service/chat_pipeline"
 	"github.com/EsenWang/rag-knowledge-base/internal/application/service/sandboxalloc"
 	"github.com/EsenWang/rag-knowledge-base/internal/config"
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	apperrors "github.com/EsenWang/rag-knowledge-base/internal/errors"
 	"github.com/EsenWang/rag-knowledge-base/internal/event"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
@@ -1112,6 +1113,7 @@ func (s *sessionService) GenerateTitle(ctx context.Context,
 	titlePrompt := types.RenderPromptPlaceholders(s.cfg.Conversation.GenerateSessionTitlePrompt, types.PlaceholderValues{
 		"language": types.LanguageNameFromContext(ctx),
 	})
+	ctx = credits.Free(ctx, "session_title")
 	chatMessages := buildSessionTitleMessages(titlePrompt, message.Content)
 
 	// Call model to generate title

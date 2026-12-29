@@ -20,6 +20,7 @@ import (
 	chatpipeline "github.com/EsenWang/rag-knowledge-base/internal/application/service/chat_pipeline"
 	"github.com/EsenWang/rag-knowledge-base/internal/application/service/retriever"
 	"github.com/EsenWang/rag-knowledge-base/internal/common"
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	werrors "github.com/EsenWang/rag-knowledge-base/internal/errors"
 	"github.com/EsenWang/rag-knowledge-base/internal/infrastructure/chunker"
 	"github.com/EsenWang/rag-knowledge-base/internal/infrastructure/docparser"
@@ -3167,7 +3168,7 @@ func (s *knowledgeService) reparseKnowledge(
 			return existing, werrors.NewInternalServerError("Failed to submit processing task")
 		}
 
-		task := asynq.NewTask(
+		task := credits.NewTask(ctx,
 			types.TypeDocumentProcess,
 			payloadBytes,
 			documentProcessTaskOptions(s.config, asynq.MaxRetry(3))...,
@@ -3221,7 +3222,7 @@ func (s *knowledgeService) reparseKnowledge(
 			return existing, werrors.NewInternalServerError("Failed to submit processing task")
 		}
 
-		task := asynq.NewTask(
+		task := credits.NewTask(ctx,
 			types.TypeDocumentProcess,
 			payloadBytes,
 			documentProcessTaskOptions(s.config)...,
@@ -3272,7 +3273,7 @@ func (s *knowledgeService) reparseKnowledge(
 			return existing, werrors.NewInternalServerError("Failed to submit processing task")
 		}
 
-		task := asynq.NewTask(
+		task := credits.NewTask(ctx,
 			types.TypeDocumentProcess,
 			payloadBytes,
 			documentProcessTaskOptions(s.config, asynq.MaxRetry(3))...,
@@ -4787,7 +4788,7 @@ func (s *knowledgeService) enqueueImageMultimodalTasks(
 			continue
 		}
 
-		task := asynq.NewTask(types.TypeImageMultimodal, payloadBytes,
+		task := credits.NewTask(ctx, types.TypeImageMultimodal, payloadBytes,
 			asynq.Queue(types.QueueMultimodal), asynq.MaxRetry(3), asynq.Timeout(30*time.Minute))
 		if _, err := s.task.Enqueue(task); err != nil {
 			logger.Warnf(ctx, "Failed to enqueue image multimodal task for %s: %v", img.ServingURL, err)
@@ -4944,7 +4945,7 @@ func (s *knowledgeService) enqueueKnowledgePostProcessTask(
 		logger.Errorf(ctx, "Failed to marshal knowledge post process payload: %v", err)
 		return fmt.Errorf("marshal post process payload: %w", err)
 	}
-	task := asynq.NewTask(types.TypeKnowledgePostProcess, payloadBytes,
+	task := credits.NewTask(ctx, types.TypeKnowledgePostProcess, payloadBytes,
 		knowledgePostProcessTaskOptions()...)
 	if err := enqueueWithRetry(ctx, s.task, task); err != nil {
 		logger.Errorf(ctx, "Failed to enqueue knowledge post process task for %s: %v", knowledge.ID, err)

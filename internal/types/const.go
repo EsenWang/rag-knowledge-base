@@ -18,6 +18,7 @@ const (
 	TenantInfoContextKey ContextKey = "TenantInfo"
 	// RequestIDContextKey is the context key for request ID
 	RequestIDContextKey ContextKey = "RequestID"
+	CreditContextKey    ContextKey = "Credit"
 	// LoggerContextKey is the context key for logger
 	LoggerContextKey ContextKey = "Logger"
 	// UserContextKey is the context key for user information

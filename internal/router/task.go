@@ -13,6 +13,7 @@ import (
 
 	"github.com/EsenWang/rag-knowledge-base/internal/application/service"
 	"github.com/EsenWang/rag-knowledge-base/internal/common"
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
 	"github.com/EsenWang/rag-knowledge-base/internal/middleware/asynqdl"
 	"github.com/EsenWang/rag-knowledge-base/internal/tracing/langfuse"
@@ -153,7 +154,8 @@ func newAsynqServer(concurrency int, queues map[string]int) *asynq.Server {
 func backgroundTaskMiddleware() asynq.MiddlewareFunc {
 	return func(next asynq.Handler) asynq.Handler {
 		return asynq.HandlerFunc(func(ctx context.Context, t *asynq.Task) error {
-			return next.ProcessTask(types.WithBackgroundTask(ctx), t)
+			attempt, _ := asynq.GetRetryCount(ctx)
+			return next.ProcessTask(credits.Worker(types.WithBackgroundTask(ctx), t, attempt), t)
 		})
 	}
 }

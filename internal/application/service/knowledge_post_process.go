@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/EsenWang/rag-knowledge-base/internal/application/access"
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/infrastructure/docparser"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
 	"github.com/EsenWang/rag-knowledge-base/internal/tracing/langfuse"
@@ -554,7 +555,7 @@ func (s *KnowledgePostProcessService) enqueueAutoTagTask(
 		logger.Warnf(ctx, "[KnowledgePostProcess] Failed to marshal auto tag payload: %v", err)
 		return false
 	}
-	task := asynq.NewTask(types.TypeKnowledgeAutoTag, payloadBytes,
+	task := credits.NewTask(ctx, types.TypeKnowledgeAutoTag, payloadBytes,
 		asynq.Queue(types.QueueSummary), asynq.MaxRetry(2), asynq.Timeout(2*time.Minute))
 	if _, err := s.taskEnqueuer.Enqueue(task); err != nil {
 		logger.Warnf(ctx, "[KnowledgePostProcess] Failed to enqueue automatic tagging for %s: %v", payload.KnowledgeID, err)
@@ -586,7 +587,7 @@ func (s *KnowledgePostProcessService) enqueueSummaryGenerationTask(ctx context.C
 		return false
 	}
 
-	task := asynq.NewTask(types.TypeSummaryGeneration, payloadBytes,
+	task := credits.NewTask(ctx, types.TypeSummaryGeneration, payloadBytes,
 		asynq.Queue(types.QueueSummary), asynq.MaxRetry(3), asynq.Timeout(30*time.Minute))
 	if _, err := s.taskEnqueuer.Enqueue(task); err != nil {
 		logger.Warnf(ctx, "[KnowledgePostProcess] Failed to enqueue summary generation for %s: %v", payload.KnowledgeID, err)
@@ -682,7 +683,7 @@ func (s *KnowledgePostProcessService) enqueueQuestionGenerationTasks(
 			continue
 		}
 
-		task := asynq.NewTask(types.TypeQuestionGeneration, payloadBytes,
+		task := credits.NewTask(ctx, types.TypeQuestionGeneration, payloadBytes,
 			asynq.Queue(types.QueueQuestion), asynq.MaxRetry(3), asynq.Timeout(30*time.Minute))
 		if _, err := s.taskEnqueuer.Enqueue(task); err != nil {
 			logger.Warnf(ctx, "[KnowledgePostProcess] Failed to enqueue question generation batch %d for %s: %v", batchIndex-1, payload.KnowledgeID, err)

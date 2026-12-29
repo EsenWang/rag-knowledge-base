@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/models/api"
 )
 
@@ -60,7 +61,8 @@ func (c *Client) url() string {
 }
 
 type response struct {
-	Data []struct {
+	Usage *credits.Usage `json:"usage"`
+	Data  []struct {
 		Embedding []float32 `json:"embedding"`
 		// Index is a pointer so that an absent field reads as absent rather
 		// than as 0. OpenAI, vLLM and TEI send it; some minimal compatible
@@ -207,18 +209,26 @@ func (c *Client) postMessages(
 }
 
 func (c *Client) post(ctx context.Context, body map[string]any, want int) ([][]float32, error) {
+	ticket, err := credits.Begin(ctx, "embedding", c.cfg.Endpoint.Model, c.cfg.Endpoint.ModelID, credits.Size(body), 0)
+	if err != nil {
+		return nil, err
+	}
 	var decoded response
-	err := c.cfg.Endpoint.PostJSONWithRetry(ctx, c.url(), body, &decoded, c.cfg.Retry, "embedding")
+	success := false
+	defer func() { ticket.Finish(decoded.Usage, success) }()
+	err = c.cfg.Endpoint.PostJSONWithRetry(ctx, c.url(), body, &decoded, c.cfg.Retry, "embedding")
 	if err != nil {
 		return nil, err
 	}
 	if decoded.Error != nil && decoded.Error.Message != "" {
 		return nil, fmt.Errorf("embedding API error: %s", decoded.Error.Message)
 	}
-	return api.PlaceEmbeddings(want, len(decoded.Data), func(i int) (int, []float32) {
+	vectors, err := api.PlaceEmbeddings(want, len(decoded.Data), func(i int) (int, []float32) {
 		if decoded.Data[i].Index == nil {
 			return i, decoded.Data[i].Embedding
 		}
 		return *decoded.Data[i].Index, decoded.Data[i].Embedding
 	})
+	success = err == nil
+	return vectors, err
 }

@@ -27,6 +27,7 @@
             @click="commandPaletteStore.openPalette('')"><t-icon name="search" size="19px" /></button>
         <button type="button" :title="t('menu.settings')" :aria-label="t('menu.settings')"
             @click="uiStore.openSettings()"><t-icon name="setting" size="19px" /></button>
+        <CreditWallet />
         <UserMenu />
     </header>
     <button v-if="showChatHistory && mobileHistory" type="button" class="domus-history-shade" :aria-label="t('menu.collapseSidebar')"
@@ -286,6 +287,7 @@ import { useCommandPaletteStore } from '@/stores/commandPalette';
 import { useAssistantStore } from '@/stores/assistant';
 import AssistantButton from '@/components/assistant/AssistantButton.vue';
 import { MessagePlugin, DialogPlugin, Icon as TIcon } from "tdesign-vue-next";
+import CreditWallet from '@/components/credits/Wallet.vue';
 import UserMenu from '@/components/UserMenu.vue';
 import TenantSelector from '@/components/TenantSelector.vue';
 import { useI18n } from 'vue-i18n';

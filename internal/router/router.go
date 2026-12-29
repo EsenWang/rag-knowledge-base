@@ -16,6 +16,7 @@ import (
 	"github.com/EsenWang/rag-knowledge-base/internal/agent/operations"
 	"github.com/EsenWang/rag-knowledge-base/internal/application/service"
 	"github.com/EsenWang/rag-knowledge-base/internal/config"
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/handler"
 	"github.com/EsenWang/rag-knowledge-base/internal/handler/session"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
@@ -261,6 +262,7 @@ func NewRouter(params RouterParams) *gin.Engine {
 		// apiKeyGroup helpers. Must be attached BEFORE the Register* calls
 		// so that sub-groups inherit it.
 		v1.Use(rbacGuards.apiKeyAuthorizer.Middleware())
+		credits.Register(v1, rbacGuards.SystemAdmin())
 
 		RegisterAuthRoutes(v1, params.AuthHandler, rbacGuards)
 		RegisterTenantRoutes(v1, params.TenantHandler, params.TenantMemberHandler, params.TenantInvitationHandler, params.AuditLogHandler, rbacGuards)

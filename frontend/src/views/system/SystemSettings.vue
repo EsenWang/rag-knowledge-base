@@ -87,7 +87,8 @@
 
       <section id="system-settings-values" v-show="activeSettingsSection !== 'users'" role="tabpanel"
         class="settings-section-panel" :aria-labelledby="`system-settings-tab-${activeSettingsSection}`">
-        <div class="settings-group">
+        <CreditAdmin v-if="activeSettingsSection === 'credits'" />
+        <div v-else class="settings-group">
           <div v-for="item in activeSectionSettings" :key="item.key" class="setting-row">
             <div class="setting-info">
               <div class="setting-label">
@@ -250,6 +251,7 @@ import {
   applyDefaultStorageQuotaToAllTenants,
   type SystemSettingItem,
 } from '@/api/system'
+import CreditAdmin from '@/components/credits/Admin.vue'
 import UserManagement from './UserManagement.vue'
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
 import { PASSWORD_SPECIAL_CHARS } from '@/utils/passwordPolicy'
@@ -377,13 +379,13 @@ const savedKey = ref<string | null>(null)
 const saveAnnouncement = ref('')
 let savedKeyTimer: ReturnType<typeof setTimeout> | null = null
 
-type SettingsSection = 'users' | 'access' | 'tenant' | 'runtime' | 'security' | 'other'
+type SettingsSection = 'credits' | 'users' | 'access' | 'tenant' | 'runtime' | 'security' | 'other'
 
 // Product-oriented order, rather than the registry's alphabetical key order.
 // Unknown/out-of-band rows remain visible in a conditional "Other" tab so the
 // backend's diagnostic contract is preserved when a deployment contains an
 // unexpected key.
-const SETTINGS_SECTION_KEYS: Record<Exclude<SettingsSection, 'other' | 'users'>, readonly string[]> = {
+const SETTINGS_SECTION_KEYS: Record<Exclude<SettingsSection, 'other' | 'users' | 'credits'>, readonly string[]> = {
   access: [
     'auth.registration_mode',
     'auth.complex_password_enabled',
@@ -418,6 +420,7 @@ const hasUnknownSettings = computed(() => unknownSettings.value.length > 0)
 const sectionTabs = computed(() => {
   const tabs: { key: SettingsSection; icon: string; label: string }[] = [
     { key: 'access', icon: 'lock-on', label: t('system.globalSettings.sections.access.title') },
+    { key: 'credits', icon: 'wallet', label: '积分管理' },
     { key: 'users', icon: 'usergroup', label: t('system.globalSettings.userList.rowLabel') },
     { key: 'tenant', icon: 'folder', label: t('system.globalSettings.sections.tenant.title') },
     { key: 'runtime', icon: 'server', label: t('system.globalSettings.sections.runtime.title') },
@@ -427,7 +430,7 @@ const sectionTabs = computed(() => {
   return tabs
 })
 
-const PANEL_KEYS: readonly SettingsSection[] = ['access', 'users', 'tenant', 'runtime', 'security', 'other']
+const PANEL_KEYS: readonly SettingsSection[] = ['access', 'credits', 'users', 'tenant', 'runtime', 'security', 'other']
 
 function panelFromQuery(): SettingsSection | null {
   const raw = Array.isArray(route.query.panel) ? route.query.panel[0] : route.query.panel
@@ -477,7 +480,7 @@ watch(hasUnknownSettings, (hasUnknown) => {
 })
 
 const activeSectionSettings = computed(() => {
-  if (activeSettingsSection.value === 'users') return []
+  if (activeSettingsSection.value === 'users' || activeSettingsSection.value === 'credits') return []
   if (activeSettingsSection.value === 'other') return unknownSettings.value
   return SETTINGS_SECTION_KEYS[activeSettingsSection.value]
     .map((key) => settingsByKey.value.get(key))
@@ -485,7 +488,7 @@ const activeSectionSettings = computed(() => {
 })
 
 const activeSectionDescription = computed(() =>
-  activeSettingsSection.value === 'users' ? t('system.globalSettings.userList.rowDesc')
+  activeSettingsSection.value === 'credits' ? '管理积分、模型倍率与充值记录' : activeSettingsSection.value === 'users' ? t('system.globalSettings.userList.rowDesc')
     : t(`system.globalSettings.sections.${activeSettingsSection.value}.description`),
 )
 

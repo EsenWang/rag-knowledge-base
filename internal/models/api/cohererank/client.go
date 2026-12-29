@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/models/api"
 )
 
@@ -192,9 +193,19 @@ func (c *Client) post(ctx context.Context, body map[string]any, count int) ([]ap
 	// one) answer the same request with a bare array instead of the
 	// {"results": [...]} envelope. Both shapes mean the same thing, so the
 	// envelope is not part of the contract callers may rely on.
+	ticket, err := credits.Begin(ctx, "rerank", c.cfg.Endpoint.Model, c.cfg.Endpoint.ModelID, credits.Size(body), 0)
+	if err != nil {
+		return nil, err
+	}
+	var usage *credits.Usage
+	success := false
+	defer func() { ticket.Finish(usage, success) }()
 	var raw json.RawMessage
 	if err := c.cfg.Endpoint.PostJSON(ctx, c.url(), body, &raw); err != nil {
 		return nil, err
+	}
+	if ticket != nil {
+		usage = rankUsage(raw)
 	}
 	results, err := decodeResults(raw)
 	if err != nil {
@@ -211,6 +222,7 @@ func (c *Client) post(ctx context.Context, body map[string]any, count int) ([]ap
 			Text:  item.Document.Text,
 		})
 	}
+	success = true
 	return out, nil
 }
 
@@ -246,4 +258,28 @@ func firstNonNil(values ...*float64) float64 {
 		}
 	}
 	return 0
+}
+
+// rankUsage accepts both OpenAI-style usage and Cohere-style metering.
+// Billed input already includes the query and documents.
+func rankUsage(raw []byte) *credits.Usage {
+	type units struct {
+		Input *int64 `json:"input_tokens"`
+	}
+	var info struct {
+		Usage *credits.Usage `json:"usage"`
+		Meta  struct {
+			Billed units `json:"billed_units"`
+			Tokens units `json:"tokens"`
+		} `json:"meta"`
+	}
+	if json.Unmarshal(raw, &info) != nil {
+		return nil
+	}
+	for _, n := range []*int64{info.Meta.Billed.Input, info.Meta.Tokens.Input} {
+		if n != nil {
+			return &credits.Usage{Input: *n}
+		}
+	}
+	return info.Usage
 }

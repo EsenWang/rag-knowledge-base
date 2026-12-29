@@ -14,6 +14,7 @@ import (
 
 	"github.com/EsenWang/rag-knowledge-base/internal/application/access"
 	"github.com/EsenWang/rag-knowledge-base/internal/application/service/retriever"
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	werrors "github.com/EsenWang/rag-knowledge-base/internal/errors"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
 	"github.com/EsenWang/rag-knowledge-base/internal/tracing/langfuse"
@@ -1572,7 +1573,7 @@ func (s *knowledgeService) enqueueMovedKnowledge(
 			return fmt.Errorf("failed to marshal document process payload: %w", err)
 		}
 
-		task := asynq.NewTask(
+		task := credits.NewTask(ctx,
 			types.TypeDocumentProcess,
 			payloadBytes,
 			documentProcessTaskOptions(

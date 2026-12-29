@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
 	"github.com/EsenWang/rag-knowledge-base/internal/models/chat"
 	"github.com/EsenWang/rag-knowledge-base/internal/types"
@@ -152,10 +153,19 @@ func (v *RemoteAPIVLM) PredictWithOptions(
 
 	ctx, cancel := context.WithTimeout(ctx, vlmHTTPTimeout())
 	defer cancel()
+	ticket, err := credits.Begin(ctx, "vision", v.modelName, v.modelID, len(prompt)+len(parts)*4096, maxTokens)
+	if err != nil {
+		return "", err
+	}
+	if ticket != nil && ticket.MaxOutput > 0 {
+		chatOpts.MaxTokens = ticket.MaxOutput
+	}
 	resp, err := v.chat.Chat(ctx, []chat.Message{{Role: "user", MultiContent: parts}}, chatOpts)
 	if err != nil {
+		ticket.Finish(nil, false)
 		return "", fmt.Errorf("VLM request: %w", err)
 	}
+	ticket.Finish(credits.FromToken(&resp.Usage), resp.FinishReason != "length")
 	content := resp.Content
 	if resp.FinishReason == "length" {
 		// Non-empty partial output is still incomplete and must not be indexed

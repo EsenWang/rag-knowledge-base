@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	modelruntime "github.com/EsenWang/rag-knowledge-base/internal/models/runtime"
 
 	"github.com/EsenWang/rag-knowledge-base/internal/application/service"
@@ -461,7 +462,7 @@ func modelDebugChatAcceptsImages(model *types.Model) bool {
 // by production calls and returns the complete normalized response. Credentials
 // stay server-side; the request preview contains only non-secret fields.
 func (h *ModelHandler) DebugModel(c *gin.Context) {
-	ctx := c.Request.Context()
+	ctx := credits.Free(c.Request.Context(), "model_debug")
 	started := time.Now()
 	id := secutils.SanitizeForLog(c.Param("id"))
 	if id == "" {

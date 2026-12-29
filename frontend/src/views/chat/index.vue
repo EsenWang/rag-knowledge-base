@@ -140,6 +140,8 @@
                                     @ask-assistant="handleAskAssistant"
                                     @render-complete-change="(ready) => handleAnswerRenderComplete(session, ready)">
                                 </botmsg>
+                                <button v-if="!embeddedMode && creditTasks[session.id]" type="button" class="credit-cost"
+                                    @click="showCreditDetails(session.id)">{{ creditTasks[session.id] }}</button>
                                 <FollowUpSuggestions v-if="!isAutomationSession && session.answerFullyRendered && !session.steerForked && !session.suggestionsDismissed"
                                     :suggestion-set="session.suggestionSet"
                                     :loading="session.suggestionLoading"
@@ -245,6 +247,8 @@ import {
     isHostApprovalEvent,
     pendingComposerApprovals,
 } from './components/hostApproval';
+import { get as getCredits } from '@/utils/request';
+import { points as creditPoints, notifyWallet } from '@/components/credits/format';
 import botmsg from './components/botmsg.vue';
 import usermsg from './components/usermsg.vue';
 import { getMessageList, getSession, forkSession, rewindSession } from "@/api/chat/index";
@@ -752,6 +756,31 @@ const outgoingWorkBlocksRewind = computed(() => rewindBlockedByOutgoingWork({
 const scrollLock = ref(false);
 const isFirstEnter = ref(true);
 const loading = ref(false);
+const creditTasks = ref({});
+function showCreditDetails(id) {
+    window.dispatchEvent(new CustomEvent('credit-details', {detail: id}));
+}
+watch([session_id, isReplying, loading], ([id, active, busy], prev, onCleanup) => {
+    if (!id || props.embeddedMode || active || busy) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+        try {
+            const result = await getCredits('/api/v1/credits', {params:{session: id}});
+            if (cancelled || result.mode === 'off') return;
+            const tasks = {};
+            for (const task of result.tasks || []) {
+                tasks[task.task] = task.simulated != null
+                    ? '模拟消耗 ' + creditPoints(task.simulated) + ' 积分'
+                    : '消耗 ' + creditPoints(task.charged) + ' 积分';
+            }
+            creditTasks.value = tasks;
+            notifyWallet();
+        } catch {
+            // The billing summary is optional for older servers.
+        }
+    }, 600);
+    onCleanup(() => { cancelled = true; clearTimeout(timer); });
+}, { immediate: true });
 const sessionActivity = useSessionActivityStore();
 const activitySessionId = ref('');
 watch([activitySessionId, isReplying, isImRecovering, currentAssistantMessageId], () => {
@@ -2497,4 +2526,9 @@ onBeforeRouteUpdate((to, from, next) => {
         }
     }
 }
+</style>
+
+<style scoped>
+.credit-cost { background: transparent; border: 0; cursor: pointer; font-size: 12px; color: var(--td-text-color-secondary); padding: 4px 0; }
+.credit-cost:hover { color: var(--td-brand-color); }
 </style>

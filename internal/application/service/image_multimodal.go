@@ -13,6 +13,7 @@ import (
 
 	"github.com/EsenWang/rag-knowledge-base/internal/application/repository"
 	"github.com/EsenWang/rag-knowledge-base/internal/application/service/retriever"
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
 	"github.com/EsenWang/rag-knowledge-base/internal/models/api"
 	"github.com/EsenWang/rag-knowledge-base/internal/models/embedding"
@@ -1129,7 +1130,7 @@ func (s *ImageMultimodalService) enqueueKnowledgePostProcessTask(
 		return fmt.Errorf("marshal post process payload: %w", err)
 	}
 
-	task := asynq.NewTask(types.TypeKnowledgePostProcess, payloadBytes,
+	task := credits.NewTask(ctx, types.TypeKnowledgePostProcess, payloadBytes,
 		knowledgePostProcessTaskOptions()...)
 	if err := enqueueWithRetry(ctx, s.taskEnqueuer, task); err != nil {
 		logger.Errorf(ctx, "[ImageMultimodal] Failed to enqueue post process task for %s: %v", payload.KnowledgeID, err)

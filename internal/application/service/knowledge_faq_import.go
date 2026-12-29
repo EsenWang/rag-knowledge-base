@@ -14,6 +14,7 @@ import (
 	"github.com/EsenWang/rag-knowledge-base/internal/application/access"
 	"github.com/EsenWang/rag-knowledge-base/internal/application/repository"
 	"github.com/EsenWang/rag-knowledge-base/internal/application/service/retriever"
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	werrors "github.com/EsenWang/rag-knowledge-base/internal/errors"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
 	"github.com/EsenWang/rag-knowledge-base/internal/models/embedding"
@@ -221,7 +222,7 @@ func (s *knowledgeService) UpsertFAQEntries(ctx context.Context,
 	// 使用 taskID:instanceID 作为 asynq 的唯一任务标识
 	asynqTaskID := fmt.Sprintf("%s:%s", taskID, instanceID)
 
-	task := asynq.NewTask(
+	task := credits.NewTask(ctx,
 		types.TypeFAQImport,
 		payloadBytes,
 		asynq.TaskID(asynqTaskID),

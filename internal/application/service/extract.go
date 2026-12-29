@@ -16,6 +16,7 @@ import (
 	chatpipeline "github.com/EsenWang/rag-knowledge-base/internal/application/service/chat_pipeline"
 	"github.com/EsenWang/rag-knowledge-base/internal/application/service/retriever"
 	"github.com/EsenWang/rag-knowledge-base/internal/config"
+	"github.com/EsenWang/rag-knowledge-base/internal/credits"
 	"github.com/EsenWang/rag-knowledge-base/internal/logger"
 	"github.com/EsenWang/rag-knowledge-base/internal/models/chat"
 	"github.com/EsenWang/rag-knowledge-base/internal/models/embedding"
@@ -116,7 +117,7 @@ func NewChunkExtractTask(
 	if err != nil {
 		return false, err
 	}
-	task := asynq.NewTask(types.TypeChunkExtract, payload,
+	task := credits.NewTask(ctx, types.TypeChunkExtract, payload,
 		asynq.Queue(types.QueueGraph), asynq.MaxRetry(3), asynq.Timeout(30*time.Minute))
 	info, err := client.Enqueue(task)
 	if err != nil {
@@ -147,7 +148,7 @@ func NewDataTableSummaryTask(
 	if err != nil {
 		return err
 	}
-	task := asynq.NewTask(types.TypeDataTableSummary, payload,
+	task := credits.NewTask(ctx, types.TypeDataTableSummary, payload,
 		asynq.Queue(types.QueueSummary), asynq.MaxRetry(3), asynq.Timeout(30*time.Minute))
 	info, err := client.Enqueue(task)
 	if err != nil {
