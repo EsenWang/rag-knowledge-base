@@ -1,11 +1,13 @@
 <template>
   <div class="billing">
     <div class="bar">
-      <button v-if="!task" :class="{ chosen: view === 'tasks' }" @click="switchView('tasks')">任务账单</button>
-      <button v-if="!task" :class="{ chosen: view === 'ledger' }" @click="switchView('ledger')">积分流水</button>
-      <button :class="{ chosen: calls }" @click="switchView('calls')">
-        {{ activeTask ? '查看全部调用' : '模型调用' }}
-      </button>
+      <div class="segments" role="group" aria-label="账单视图">
+        <button v-if="!task" :aria-pressed="view === 'tasks'" @click="switchView('tasks')">任务账单</button>
+        <button v-if="!task" :aria-pressed="view === 'ledger'" @click="switchView('ledger')">积分流水</button>
+        <button :aria-pressed="calls" @click="switchView('calls')">
+          {{ activeTask ? '查看全部调用' : '模型调用' }}
+        </button>
+      </div>
       <select v-if="view === 'ledger'" v-model="kind" aria-label="流水类型">
         <option value="">全部类型</option>
         <option
@@ -24,22 +26,27 @@
       <table>
         <thead>
           <tr>
-            <th v-for="col in columns" :key="col">{{ col }}</th>
+            <th v-for="col in columns" :key="col" :class="columnStyle(col)">{{ col }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(row, i) in rows" :key="i">
-            <td v-for="(cell, j) in row" :key="j">
-              <button v-if="view === 'tasks' && j === row.length - 1" @click="switchView('calls', items[i].task)">
-                {{ cell }}</button
-              ><template v-else>{{ cell }}</template>
+            <td v-for="(cell, j) in row" :key="j" :class="columnStyle(columns[j])">
+              <button
+                v-if="view === 'tasks' && j === row.length - 1"
+                :title="String(cell)"
+                @click="switchView('calls', items[i].task)"
+              >
+                查看明细</button
+              ><span v-else-if="columns[j] === '状态'" class="status">{{ cell }}</span>
+              <template v-else>{{ cell }}</template>
             </td>
           </tr>
         </tbody>
       </table>
-      <p v-if="!items.length">{{ loading ? '正在加载…' : '暂无记录' }}</p>
+      <p class="empty" v-if="!items.length">{{ loading ? '正在加载…' : '暂无记录' }}</p>
     </div>
-    <div class="bar">
+    <div class="bar pagination">
       <button :disabled="page === 1 || loading" @click="page--">上一页</button> 第 {{ page }} 页<button
         :disabled="!more || loading"
         @click="page++"
@@ -67,6 +74,10 @@ const page = ref(1),
   error = ref(''),
   kind = ref('')
 const items = ref<Record<string, any>[]>([])
+function columnStyle(column: string) {
+  if (['用户 ID', '任务编号', '操作人', '流水号', '备注', '模型'].includes(column)) return 'wrap'
+  if (!['时间', '类型', '状态', '用途', '任务明细'].includes(column)) return 'numeric'
+}
 const columns = computed(() => [
   '时间',
   ...(props.admin ? ['用户 ID'] : []),

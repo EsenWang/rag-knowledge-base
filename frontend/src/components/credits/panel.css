@@ -1,92 +1,313 @@
 .billing {
+  container-type: inline-size;
+  min-width: 0;
   color: var(--td-text-color-primary);
   font-size: 14px;
   line-height: 1.6;
-  min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
 .billing .bar,
-.billing .cards {
+.billing .segments {
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
   align-items: center;
-  margin: 12px 0;
+  gap: 12px;
+  margin: 18px 0;
 }
-.billing .cards > div {
-  flex: 1;
-  min-width: 125px;
+.billing .toolbar,
+.billing .publish {
+  justify-content: space-between;
+}
+.billing .segments {
+  gap: 4px;
+  margin: 0 auto 0 0;
+  padding: 4px;
   background: var(--td-bg-color-secondarycontainer);
-  border-radius: 12px;
-  padding: 14px;
+  border-radius: 10px;
 }
-.billing strong {
-  display: block;
-  font-size: 21px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.billing .scroll {
-  overflow: auto;
-  max-height: 48vh;
-}
-.billing table {
-  border-collapse: collapse;
-  width: 100%;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.billing th,
-.billing td {
-  text-align: left;
-  padding: 10px;
-  border-bottom: 1px solid var(--td-component-stroke);
-}
-.billing th {
-  position: sticky;
-  top: 0;
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-secondary);
-  font-weight: 500;
-}
-.billing input,
+.billing button,
+.billing input:not([type='checkbox']),
 .billing select,
-.billing button {
+.billing textarea {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   font: inherit;
   color: inherit;
   background: var(--td-bg-color-container);
   border: 1px solid var(--td-component-stroke);
   border-radius: 7px;
-  padding: 6px 10px;
-  max-width: 100%;
-  box-sizing: border-box;
+  padding: 6px 12px;
 }
-.billing input[type='number'] {
-  width: 118px;
+.billing textarea {
+  resize: vertical;
 }
-.billing button {
+.billing input[type='checkbox'] {
+  accent-color: var(--td-brand-color);
+  width: 16px;
+  height: 16px;
   cursor: pointer;
+}
+.billing :focus-visible {
+  outline: 2px solid var(--td-brand-color);
+  outline-offset: 1px;
+}
+.billing button,
+.billing summary {
+  cursor: pointer;
+}
+.billing .segments button {
+  color: var(--td-text-color-secondary);
+  border: 0;
+  background: transparent;
+  padding: 5px 14px;
+}
+.billing .segments button[aria-pressed='true'] {
+  background: var(--td-bg-color-container);
+  color: var(--td-brand-color);
+  font-weight: 500;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}
+.billing button:hover:enabled {
+  border-color: var(--td-brand-color);
+  color: var(--td-brand-color);
+}
+.billing button.chosen {
+  background: var(--td-brand-color);
+  border-color: var(--td-brand-color);
+  color: white;
+}
+.billing button.chosen:hover:enabled {
+  background: var(--td-brand-color-hover);
+  color: white;
 }
 .billing button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
-.billing button.chosen {
-  color: white;
-  background: #087957;
-  border-color: #087957;
+.billing .search {
+  flex: 1 1 200px;
 }
-.billing label {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin: 10px 0;
+.billing .cards,
+.billing .estimate {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
 }
-.billing p {
+.wallet .cards,
+.billing .estimate {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.billing .cards > div,
+.billing .estimate {
+  border-radius: 12px;
+  background: var(--td-bg-color-secondarycontainer);
+  padding: 18px 20px;
+  color: var(--td-text-color-secondary);
+  font-size: 13px;
+}
+.billing strong {
+  display: block;
+  margin-top: 8px;
+  color: var(--td-text-color-primary);
+  font-size: clamp(19px, 2.6cqi, 26px);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.billing .cards > div:first-child strong,
+.billing summary,
+.billing a {
+  color: var(--td-brand-color);
+}
+.billing h4 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 28px 0 12px;
+}
+.billing p,
+.billing small {
   color: var(--td-text-color-secondary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.billing small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
 }
 .billing [role='alert'] {
   color: var(--td-error-color);
+}
+.billing details {
+  border-bottom: 1px solid var(--td-component-stroke);
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+.billing .scroll {
+  overflow: auto;
+  max-height: 48vh;
+  border: 1px solid var(--td-component-stroke);
+  border-radius: 10px;
+}
+.billing table {
+  border-spacing: 0;
+  width: 100%;
+  white-space: nowrap;
+}
+.billing th,
+.billing td {
+  text-align: left;
+  padding: 14px 16px;
+}
+.billing tr + tr td {
+  border-top: 1px solid var(--td-component-stroke);
+}
+.billing th {
+  position: sticky;
+  top: 0;
+  background: var(--td-bg-color-secondarycontainer);
+  color: var(--td-text-color-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 1;
+}
+.billing tbody tr:hover {
+  background: var(--td-bg-color-container-hover);
+}
+.billing .metrics :is(th, td):not(:first-child),
+.billing .numeric {
+  text-align: right;
+}
+.billing .wrap,
+.billing .metrics td:first-child,
+.billing .actions {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 120px;
+  max-width: 230px;
+}
+.billing td button {
+  border: 0;
+  padding: 3px 0;
+  color: var(--td-brand-color);
+  background: transparent;
+  white-space: nowrap;
+}
+.billing td button:hover {
+  text-decoration: underline;
+}
+.billing td button + button {
+  margin-left: 16px;
+}
+.billing .status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--td-text-color-secondary);
+  background: var(--td-bg-color-secondarycontainer);
+}
+.billing .empty {
+  padding: 32px 0;
+  text-align: center;
+  color: var(--td-text-color-secondary);
+}
+.billing .pagination {
+  justify-content: flex-end;
+  color: var(--td-text-color-secondary);
+  font-size: 13px;
+}
+.billing .settings label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
+  padding: 22px 0;
+}
+.billing .settings label + label,
+.billing .publish {
+  border-top: 1px solid var(--td-component-stroke);
+}
+.billing .settings label span {
+  font-weight: 500;
+}
+.billing .settings input[type='checkbox'] {
+  justify-self: end;
+}
+.billing .publish {
+  padding-top: 18px;
+}
+.billing .publish p {
+  margin: 0;
+}
+.billing .rates input {
+  width: 100px;
+  text-align: right;
+}
+.billing .estimate label,
+.adjustment label {
+  display: grid;
+  gap: 8px;
+}
+.billing .estimate input {
+  color: var(--td-text-color-primary);
+}
+.adjustment label {
+  margin-bottom: 16px;
+}
+.adjustment button {
+  width: 100%;
+}
+@container (max-width: 760px) {
+  .billing .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .wallet .cards > div:first-child {
+    grid-column: 1 / -1;
+  }
+  .billing .cards > div,
+  .billing .estimate,
+  .billing th,
+  .billing td {
+    padding: 12px;
+  }
+  .billing .segments button {
+    padding: 5px 9px;
+  }
+}
+@container (max-width: 600px) {
+  .billing .settings label,
+  .billing .estimate {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .billing .settings input[type='checkbox'] {
+    justify-self: start;
+  }
+  .billing .publish button {
+    width: 100%;
+  }
+  .billing .bar {
+    gap: 8px;
+  }
+}
+@container (max-width: 480px) {
+  .billing .toolbar:has(.segments) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: var(--td-bg-color-secondarycontainer);
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .billing .toolbar .segments {
+    display: contents;
+  }
+  .billing .toolbar:has(.segments) button {
+    padding: 5px 2px;
+    font-size: 13px;
+  }
 }

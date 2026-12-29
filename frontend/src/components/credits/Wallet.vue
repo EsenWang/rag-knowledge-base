@@ -2,8 +2,8 @@
   <button v-if="wallet && wallet.mode !== 'off'" class="credit-badge" :class="{ low }" @click="open()">
     <t-icon name="wallet" size="16px" /> {{ wallet.exempt ? '免计费' : points(available) + ' 积分' }}
   </button>
-  <t-dialog v-model:visible="visible" header="我的积分" :footer="false" width="min(880px,94vw)">
-    <div v-if="visible && wallet" class="billing">
+  <t-dialog v-model:visible="visible" header="我的积分" :footer="false" width="min(960px, 94vw)">
+    <div v-if="visible && wallet" class="billing wallet">
       <div class="cards">
         <div>
           可用积分<strong>{{ points(available, true) }}</strong>
@@ -52,7 +52,10 @@ const visible = ref(false),
 const available = computed(() => (wallet.value ? wallet.value.balance - wallet.value.frozen : 0))
 const low = computed(
   () =>
-    !!wallet.value && !wallet.value.exempt && wallet.value.mode === 'live' && available.value <= wallet.value.low,
+    !!wallet.value &&
+    !wallet.value.exempt &&
+    wallet.value.mode === 'live' &&
+    available.value <= wallet.value.low,
 )
 async function refresh() {
   const uid = auth.currentUserId
