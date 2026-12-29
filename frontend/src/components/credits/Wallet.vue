@@ -18,8 +18,7 @@
       <p v-if="wallet.totals">
         累计获得 {{ points(wallet.totals[0].issued) }} · 累计消费 {{ points(wallet.totals[0].consumed) }}
       </p>
-      <p v-if="wallet.mode === 'simulate'">当前为模拟计费，模型调用仅记录预计消耗，不扣除余额。</p>
-      <p v-else-if="low" role="alert">可用积分较低，请及时联系管理员充值。</p>
+      <p v-if="low" role="alert">可用积分较低，请及时联系管理员充值。</p>
       <details :open="low">
         <summary>联系充值</summary>
         <p>{{ wallet.contact || '请联系平台管理员办理积分充值。' }}</p>

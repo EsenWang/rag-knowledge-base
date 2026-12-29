@@ -20,8 +20,7 @@ import (
 // No vendor credentials or public network access are needed.
 func TestProviderBilling(t *testing.T) {
 	db := credits.OpenTestDatabase(t)
-	require.NoError(t, db.Exec(`INSERT INTO credit_settings(config,operator_id) SELECT jsonb_set(config,'{mode}','"live"'),'test' FROM credit_settings;
- INSERT INTO users(id) VALUES('tester')`).Error)
+	require.NoError(t, db.Exec(`INSERT INTO users(id) VALUES('tester')`).Error)
 	t.Setenv("SSRF_WHITELIST", "127.0.0.1")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {

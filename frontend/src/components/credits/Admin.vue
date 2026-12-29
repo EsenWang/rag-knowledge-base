@@ -10,7 +10,7 @@
     <template v-if="data">
       <template v-if="tab === '概览'">
         <div class="bar toolbar">
-          <span class="status">{{ names[data.config.mode] }}{{ data.config.mode === 'simulate' ? '计费' : '' }}</span>
+          <span class="status">{{ names[data.config.mode] }}</span>
           <select v-model.number="days" aria-label="统计周期" @change="load">
             <option v-for="d in [1, 7, 30, 90]" :key="d" :value="d">近 {{ d }} 天</option>
           </select>
@@ -23,7 +23,7 @@
             期间实际扣除<strong>{{ points(total(data.trend, 'charged')) }}</strong>
           </div>
           <div>
-            模拟消耗<strong>{{ points(total(data.trend, 'simulated')) }}</strong>
+            模型调用次数<strong>{{ total(data.trend, 'calls').toLocaleString() }}</strong>
           </div>
           <div>
             调用 Token<strong>{{ total(data.trend, 'tokens').toLocaleString() }}</strong>
@@ -73,7 +73,6 @@
                 <tr>
                   <th>知识库 ID</th>
                   <th>调用次数</th>
-                  <th>模拟</th>
                   <th>实扣</th>
                 </tr>
               </thead>
@@ -81,7 +80,6 @@
                 <tr v-for="r in data.kb" :key="r.knowledge_base_id">
                   <td>{{ r.knowledge_base_id }}</td>
                   <td>{{ r.calls }}</td>
-                  <td>{{ points(r.simulated) }}</td>
                   <td>{{ points(r.charged) }}</td>
                 </tr>
               </tbody>
@@ -96,19 +94,17 @@
                 <th>日期</th>
                 <th>用户</th>
                 <th>Token</th>
-                <th>模拟</th>
                 <th>实扣</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="!data.trend.length">
-                <td colspan="5" class="empty">本周期暂无模型调用记录</td>
+                <td colspan="4" class="empty">本周期暂无模型调用记录</td>
               </tr>
               <tr v-for="r in data.trend" :key="r.day">
                 <td>{{ r.day }}</td>
                 <td>{{ r.users }}</td>
                 <td>{{ r.tokens }}</td>
-                <td>{{ points(r.simulated) }}</td>
                 <td>{{ points(r.charged) }}</td>
               </tr>
             </tbody>
@@ -219,10 +215,9 @@
       <form v-if="tab === '模型倍率' || tab === '计费设置'" @submit.prevent="save">
         <div v-if="tab === '计费设置'" class="settings">
           <label
-            ><span>运行模式<small>模拟计费只记录消耗，正式计费会扣除用户积分。</small></span
+            ><span>运行模式<small>正式计费按模型用量扣除积分。关闭后，新任务不扣费。</small></span
             ><select v-model="draft.mode">
               <option value="off">关闭</option>
-              <option value="simulate">模拟计费</option>
               <option value="live">正式计费</option>
             </select></label
           >

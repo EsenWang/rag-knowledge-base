@@ -53,7 +53,7 @@ type Config struct {
 }
 
 func (c Config) valid() bool {
-	if (c.Mode != "off" && c.Mode != "simulate" && c.Mode != "live") || c.Unit < 1 || c.Unit > 1000000 || c.Gift < 0 || c.Low < 0 || c.Limit < 1 || max(c.Gift, c.Low, c.Limit) > 1e12 || len(c.Contact) > 2000 || len(c.Rates) > 500 {
+	if (c.Mode != "off" && c.Mode != "live") || c.Unit < 1 || c.Unit > 1000000 || c.Gift < 0 || c.Low < 0 || c.Limit < 1 || max(c.Gift, c.Low, c.Limit) > 1e12 || len(c.Contact) > 2000 || len(c.Rates) > 500 {
 		return false
 	}
 	if c.Link != "" {
@@ -137,7 +137,14 @@ func settings(tx *gorm.DB, version int64) (Config, int64, error) {
 		return Config{}, 0, err
 	}
 	var c Config
-	if json.Unmarshal([]byte(row.Config), &c) != nil || !c.valid() {
+	if err := json.Unmarshal([]byte(row.Config), &c); err != nil {
+		return c, 0, err
+	}
+	// Tasks started before migration 142 must never be charged retroactively.
+	if version > 0 && c.Mode == "simulate" {
+		c.Mode = "off"
+	}
+	if !c.valid() {
 		return c, 0, errors.New("invalid credit settings")
 	}
 	c.bindBuiltinRates()

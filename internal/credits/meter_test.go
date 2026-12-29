@@ -48,6 +48,7 @@ func OpenTestDatabase(t *testing.T) *gorm.DB {
 	migration, err := os.ReadFile("../../migrations/versioned/000141_credits.up.sql")
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(string(migration)).Error)
+	applyCreditMigration(t, db, "up")
 	Bind(db)
 	require.Same(t, db, store.Load())
 	t.Cleanup(func() { store.Store(nil) })
@@ -64,7 +65,7 @@ func TestPostgresBilling(t *testing.T) {
 	}
 	balance("old", 0, 0)
 	balance("new", 100*Scale, 0)
-	ctx := Task(context.WithValue(context.Background(), types.UserIDContextKey, "old"), "simulation")
+	ctx := Task(context.WithValue(context.Background(), types.UserIDContextKey, "old"), "live")
 	usage := &Usage{Input: 6000, Cached: 2000, Output: 800}
 	start := func(ctx context.Context) *Ticket {
 		a, e := Begin(ctx, "chat", "deepseek-flash", "domus-deepseek-chat", 6500, 1000)
@@ -72,10 +73,6 @@ func TestPostgresBilling(t *testing.T) {
 		require.NotNil(t, a)
 		return a
 	}
-	start(ctx).Finish(usage, true)
-	balance("old", 0, 0)
-	require.NoError(t, db.Exec(`INSERT INTO credit_settings(config,operator_id) SELECT jsonb_set(config,'{mode}','"live"'),'admin' FROM credit_settings`).Error)
-	ctx = Task(ctx, "live")
 	_, err := Begin(ctx, "chat", "deepseek-flash", "domus-deepseek-chat", 100, 1)
 	require.ErrorIs(t, err, ErrBalance)
 	req := adjustment{Kind: "recharge", Ref: uuid.NewString(), Amount: 10 * Scale, Remark: "test", Users: []string{"old", "new"}}
@@ -212,4 +209,41 @@ func TestPostgresBilling(t *testing.T) {
 	down, err := os.ReadFile("../../migrations/versioned/000141_credits.down.sql")
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(string(down)).Error)
+}
+
+func applyCreditMigration(t *testing.T, db *gorm.DB, direction string) {
+	t.Helper()
+	sql, err := os.ReadFile("../../migrations/versioned/000142_live_credits." + direction + ".sql")
+	require.NoError(t, err)
+	require.NoError(t, db.Exec(string(sql)).Error)
+}
+
+func TestLiveMigration(t *testing.T) {
+	db := OpenTestDatabase(t)
+	cfg, v, err := settings(db, 0)
+	require.NoError(t, err)
+	require.Equal(t, "live", cfg.Mode)
+	cfg.Mode = "simulate"
+	require.False(t, cfg.valid())
+	applyCreditMigration(t, db, "up")
+	_, next, err := settings(db, 0)
+	require.NoError(t, err)
+	require.Equal(t, v, next)
+	applyCreditMigration(t, db, "down")
+	var mode string
+	require.NoError(t, db.Raw("SELECT config->>'mode' FROM credit_settings ORDER BY version DESC LIMIT 1").Scan(&mode).Error)
+	require.Equal(t, "simulate", mode)
+	require.NoError(t, db.Exec("INSERT INTO credit_tasks(user_id,task,version) SELECT 'old','legacy',max(version) FROM credit_settings").Error)
+	applyCreditMigration(t, db, "up")
+	ctx := Task(context.WithValue(context.Background(), types.UserIDContextKey, "old"), "legacy")
+	ticket, err := Begin(ctx, "chat", "deepseek-flash", "domus-deepseek-chat", 100, 10)
+	require.NoError(t, err)
+	require.Nil(t, ticket)
+	require.NoError(t, db.Exec(`INSERT INTO credit_settings(config, operator_id) SELECT jsonb_set(config,'{mode}','"off"'),'admin' FROM credit_settings ORDER BY version DESC LIMIT 1`).Error)
+	for _, direction := range []string{"down", "up"} {
+		applyCreditMigration(t, db, direction)
+		cfg, _, err = settings(db, 0)
+		require.NoError(t, err)
+		require.Equal(t, "off", cfg.Mode)
+	}
 }

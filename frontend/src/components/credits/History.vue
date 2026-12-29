@@ -82,7 +82,7 @@ const columns = computed(() => [
   '时间',
   ...(props.admin ? ['用户 ID'] : []),
   ...(view.value === 'tasks'
-    ? ['调用次数', 'Token', '模拟积分', '实际扣费', '状态', '任务明细']
+    ? ['调用次数', 'Token', '实际扣费', '状态', '任务明细']
     : calls.value
       ? ['模型', '用途', '输入', '其中缓存', '输出', '计价积分', '实扣', '状态', '任务编号', '规则版本']
       : ['类型', '变动', '余额', '备注', ...(props.admin ? ['实收金额（元）', '操作人'] : []), '流水号']),
@@ -95,7 +95,6 @@ const rows = computed(() =>
       ? [
           r.calls,
           r.tokens,
-          points(r.simulated, true),
           points(r.charged, true),
           r.pending ? '进行中' : r.unresolved ? '待核对' : r.failed ? '含失败调用' : '已完成',
           r.task,

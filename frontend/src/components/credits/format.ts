@@ -17,7 +17,7 @@ export const names: Record<string, string> = {
   exempt: '免计费',
   metered: '恢复计费',
   live: '正式计费',
-  simulate: '模拟',
+  simulate: '历史未扣费',
   off: '关闭',
   capped: '达到预占上限',
   missing: '用量待核对',
@@ -33,6 +33,5 @@ export function notifyWallet() {
 export interface TaskSummary {
   task: string
   charged: number
-  simulated?: number
   calls: number
 }

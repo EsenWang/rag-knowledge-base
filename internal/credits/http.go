@@ -92,7 +92,7 @@ func personal(c *gin.Context, db *gorm.DB, uid string) (any, error) {
 		}
 	}
 	if session := c.Query("session"); session != "" {
-		out["tasks"], err = query(db, `SELECT task, sum(charged)::bigint charged,sum(cost) FILTER(WHERE status='simulate')::bigint simulated, count(*) calls FROM model_usage_records WHERE user_id=? AND session_id=? AND status NOT IN ('pending','failed') GROUP BY task`, uid, session)
+		out["tasks"], err = query(db, `SELECT task, sum(charged)::bigint charged, count(*) calls FROM model_usage_records WHERE user_id=? AND session_id=? AND status NOT IN ('pending','failed') GROUP BY task`, uid, session)
 	}
 	return out, err
 }
@@ -114,7 +114,7 @@ func history(c *gin.Context, db *gorm.DB, uid string) (any, error) {
 	if grouped {
 		table = "model_usage_records"
 		cols = `t.task,t.user_id,max(t.created_at) AS created_at,count(*) calls,sum(t.input+t.output)::bigint tokens,
- sum(t.charged)::bigint charged,coalesce(sum(t.cost) FILTER(WHERE t.status='simulate'),0)::bigint simulated,
+ sum(t.charged)::bigint charged,
  count(*) FILTER(WHERE t.status IN ('missing','capped','expired','unpriced')) unresolved,
  count(*) FILTER(WHERE t.status='pending') pending,count(*) FILTER(WHERE t.status='failed') failed`
 	}
@@ -181,7 +181,7 @@ func overview(c *gin.Context, db *gorm.DB, _ string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	result["kb"], err = query(db, `SELECT knowledge_base_id,count(*) calls,sum(charged)::bigint charged,sum(cost) FILTER (WHERE status='simulate')::bigint simulated FROM model_usage_records WHERE knowledge_base_id<>'' AND created_at>=? GROUP BY knowledge_base_id ORDER BY charged DESC LIMIT 20`, since)
+	result["kb"], err = query(db, `SELECT knowledge_base_id,count(*) calls,sum(charged)::bigint charged FROM model_usage_records WHERE knowledge_base_id<>'' AND created_at>=? GROUP BY knowledge_base_id ORDER BY charged DESC LIMIT 20`, since)
 	if err != nil {
 		return nil, err
 	}
@@ -189,7 +189,7 @@ func overview(c *gin.Context, db *gorm.DB, _ string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	result["trend"], err = query(db, `SELECT to_char(created_at AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD') AS "day",count(distinct nullif(user_id,'')) users,sum(input+output)::bigint tokens,sum(charged)::bigint charged,sum(cost) FILTER(WHERE status='simulate')::bigint simulated FROM model_usage_records WHERE created_at>=? GROUP BY 1 ORDER BY 1 DESC`, since)
+	result["trend"], err = query(db, `SELECT to_char(created_at AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD') AS "day",count(distinct nullif(user_id,'')) users,count(*) calls,sum(input+output)::bigint tokens,sum(charged)::bigint charged FROM model_usage_records WHERE created_at>=? GROUP BY 1 ORDER BY 1 DESC`, since)
 	return result, err
 }
 func save(c *gin.Context, db *gorm.DB, uid string) (any, error) {

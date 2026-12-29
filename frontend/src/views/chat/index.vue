@@ -769,9 +769,7 @@ watch([session_id, isReplying, loading], ([id, active, busy], prev, onCleanup) =
             if (cancelled || result.mode === 'off') return;
             const tasks = {};
             for (const task of result.tasks || []) {
-                tasks[task.task] = task.simulated != null
-                    ? '模拟消耗 ' + creditPoints(task.simulated) + ' 积分'
-                    : '消耗 ' + creditPoints(task.charged) + ' 积分';
+                tasks[task.task] = '消耗 ' + creditPoints(task.charged) + ' 积分';
             }
             creditTasks.value = tasks;
             notifyWallet();
