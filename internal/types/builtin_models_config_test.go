@@ -379,6 +379,9 @@ func TestLoadBuiltinModelsConfig_PreservesEntryIDOverBeforeCreate(t *testing.T) 
 }
 
 func TestDomusDeploymentModels(t *testing.T) {
+	for _, k := range []string{"DOMUS_DEEPSEEK_BASE_URL", "DOMUS_DEEPSEEK_CHAT_MODEL", "DOMUS_DEEPSEEK_VISION_MODEL", "DOMUS_SILICONFLOW_BASE_URL", "DOMUS_EMBEDDING_MODEL", "DOMUS_RERANK_MODEL"} {
+		t.Setenv(k, "")
+	}
 	db := setupBuiltinModelsDB(t)
 	t.Setenv("BUILTIN_MODELS_CONFIG", "")
 	t.Setenv("SYSTEM_AES_KEY", "0123456789abcdef0123456789abcdef")
@@ -420,9 +423,31 @@ func TestDomusDeploymentModels(t *testing.T) {
 		require.NotNil(t, m)
 		assert.Equal(t, typ, m.Type)
 		assert.Equal(t, "deepseek-flash", m.Name)
+		assert.Equal(t, "https://cn.chrouter.com/v1", m.Parameters.BaseURL)
 		assert.True(t, m.Parameters.SupportsVision)
 		assert.Equal(t, "test-only", m.Parameters.APIKey)
 	}
+	t.Setenv("DOMUS_DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1/")
+	t.Setenv("DOMUS_DEEPSEEK_CHAT_MODEL", "custom/chat")
+	t.Setenv("DOMUS_DEEPSEEK_VISION_MODEL", "custom/vision")
+	t.Setenv("DOMUS_SILICONFLOW_BASE_URL", "https://gateway.example/v1")
+	t.Setenv("DOMUS_EMBEDDING_MODEL", "custom/embed")
+	t.Setenv("DOMUS_RERANK_MODEL", "custom/rank")
+	expected := map[string]string{"domus-deepseek-chat": "custom/chat", "domus-deepseek-vision": "custom/vision", "domus-bge-m3": "custom/embed", "domus-bge-reranker": "custom/rank"}
+	for _, m := range load() {
+		assert.Equal(t, expected[m.ID], m.Name)
+		if m.Parameters.Provider == "deepseek" {
+			assert.Equal(t, "https://api.deepseek.com/v1", m.Parameters.BaseURL)
+		} else {
+			assert.Equal(t, "https://gateway.example/v1", m.Parameters.BaseURL)
+		}
+	}
+	for _, v := range []string{"", "https://bad:secret@example.com", "https://gateway.example/v1?api_key=secret", "bad"} {
+		t.Setenv("DOMUS_DEEPSEEK_BASE_URL", v)
+		assert.Equal(t, "https://api.deepseek.com/v1", PickDefaultModel(load(), ModelTypeKnowledgeQA).Parameters.BaseURL)
+	}
+	t.Setenv("DOMUS_DEEPSEEK_BASE_URL", "https://cn.chrouter.com/v1")
+	assert.Equal(t, "https://cn.chrouter.com/v1", PickDefaultModel(load(), ModelTypeKnowledgeQA).Parameters.BaseURL)
 	t.Setenv("DOMUS_DEEPSEEK_API_KEY", "")
 	for _, m := range load() {
 		if m.Parameters.Provider == "deepseek" {

@@ -5,6 +5,8 @@ builtin_models:
     type: Embedding
     is_default: true
     name: BAAI/bge-m3
+    name_env: DOMUS_EMBEDDING_MODEL
+    base_url_env: DOMUS_SILICONFLOW_BASE_URL
     api_key_env: DOMUS_SILICONFLOW_API_KEY
     parameters:
       provider: siliconflow
@@ -15,6 +17,8 @@ builtin_models:
     type: Rerank
     is_default: true
     name: BAAI/bge-reranker-v2-m3
+    name_env: DOMUS_RERANK_MODEL
+    base_url_env: DOMUS_SILICONFLOW_BASE_URL
     api_key_env: DOMUS_SILICONFLOW_API_KEY
     parameters:
       provider: siliconflow
@@ -23,19 +27,23 @@ builtin_models:
     type: KnowledgeQA
     is_default: true
     name: deepseek-flash
+    name_env: DOMUS_DEEPSEEK_CHAT_MODEL
+    base_url_env: DOMUS_DEEPSEEK_BASE_URL
     api_key_env: DOMUS_DEEPSEEK_API_KEY
     parameters:
       provider: deepseek
-      base_url: https://api.deepseek.com/v1
+      base_url: https://cn.chrouter.com/v1
       supports_vision: true
       context_window: 1000000
   - id: domus-deepseek-vision
     type: VLLM
     is_default: true
     name: deepseek-flash
+    name_env: DOMUS_DEEPSEEK_VISION_MODEL
+    base_url_env: DOMUS_DEEPSEEK_BASE_URL
     api_key_env: DOMUS_DEEPSEEK_API_KEY
     parameters:
       provider: deepseek
-      base_url: https://api.deepseek.com/v1
+      base_url: https://cn.chrouter.com/v1
       supports_vision: true
       context_window: 1000000

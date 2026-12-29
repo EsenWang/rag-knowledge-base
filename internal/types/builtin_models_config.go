@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -32,6 +33,8 @@ const BuiltinModelManagedBy = "yaml"
 // BuiltinModelEntry mirrors one entry in builtin_models.yaml.
 // Each entry becomes a row in the models table with is_builtin=true.
 type BuiltinModelEntry struct {
+	NameEnv     string          `yaml:"name_env"`
+	BaseURLEnv  string          `yaml:"base_url_env"`
 	APIKeyEnv   string          `yaml:"api_key_env"`
 	ID          string          `yaml:"id"`
 	TenantID    uint64          `yaml:"tenant_id"`
@@ -67,6 +70,24 @@ func interpolateBuiltinModelEnv(s string) string {
 		}
 		return m
 	})
+}
+
+// Read overrides after YAML decoding so a model identifier cannot inject YAML.
+func (e *BuiltinModelEntry) applyOverrides() error {
+	if name := strings.TrimSpace(os.Getenv(e.NameEnv)); name != "" {
+		if len(name) > 200 || strings.ContainsAny(name, "\r\n\t") {
+			return fmt.Errorf("invalid model name in %s", e.NameEnv)
+		}
+		e.Name = name
+	}
+	if raw := strings.TrimSpace(os.Getenv(e.BaseURLEnv)); raw != "" {
+		u, err := url.Parse(raw)
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.ForceQuery {
+			return fmt.Errorf("expected an HTTPS base URL without credentials, query or fragment in %s", e.BaseURLEnv)
+		}
+		e.Parameters.BaseURL = strings.TrimRight(raw, "/")
+	}
+	return nil
 }
 
 // LoadBuiltinModelsConfig reads builtin_models.yaml (or the path pointed to by
@@ -135,6 +156,11 @@ func LoadBuiltinModelsConfig(ctx context.Context, db *gorm.DB, configDir string)
 
 	for i := range file.BuiltinModels {
 		e := &file.BuiltinModels[i]
+		if err := e.applyOverrides(); err != nil {
+			log.Printf("[builtin-models] id=%s: %v; preserving existing model", e.ID, err)
+			yamlIDs = append(yamlIDs, e.ID)
+			continue
+		}
 		if err := validateBuiltinModelEntry(e, i); err != nil {
 			log.Printf("[builtin-models] WARN: %v; skipping", err)
 			continue
@@ -160,7 +186,7 @@ func LoadBuiltinModelsConfig(ctx context.Context, db *gorm.DB, configDir string)
 		// a manually managed soft-deleted collision is not resurrected either.
 		var existing Model
 		lookupErr := db.WithContext(ctx).Unscoped().
-			Select("id", "managed_by").
+			Select("id", "managed_by", "parameters").
 			Where("id = ?", m.ID).
 			First(&existing).Error
 		if lookupErr == nil && existing.ManagedBy != BuiltinModelManagedBy {
@@ -170,6 +196,15 @@ func LoadBuiltinModelsConfig(ctx context.Context, db *gorm.DB, configDir string)
 		if lookupErr != nil && lookupErr != gorm.ErrRecordNotFound {
 			log.Printf("[builtin-models] WARN: inspect existing model %s failed: %v; skipping", m.ID, lookupErr)
 			continue
+		}
+
+		// A legacy installation may still have a direct DeepSeek key. Never
+		// silently move its credentials or traffic to a different gateway.
+		if lookupErr == nil && e.BaseURLEnv == "DOMUS_DEEPSEEK_BASE_URL" &&
+			strings.TrimSpace(os.Getenv(e.BaseURLEnv)) == "" && m.Parameters.APIKey != "" &&
+			existing.Parameters.BaseURL != "" && strings.TrimRight(existing.Parameters.BaseURL, "/") != m.Parameters.BaseURL {
+			log.Printf("[builtin-models] id=%s: set %s explicitly before changing gateway; preserving existing endpoint", e.ID, e.BaseURLEnv)
+			m.Parameters.BaseURL = existing.Parameters.BaseURL
 		}
 
 		// Mirror the API path's "single default per (tenant_id, type)"
