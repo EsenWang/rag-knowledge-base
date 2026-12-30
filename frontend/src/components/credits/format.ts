@@ -1,8 +1,7 @@
 export const scale = 1_000_000
-export function points(amount: number, precise = false) {
+export function points(amount: number, _precise = false) {
   const n = Number(amount || 0) / scale
-  if (!precise && n && Math.abs(n) < 0.01) return n < 0 ? '−<0.01' : '<0.01'
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: precise ? 6 : 2 })
+  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 export const names: Record<string, string> = {
   chat: '对话',
